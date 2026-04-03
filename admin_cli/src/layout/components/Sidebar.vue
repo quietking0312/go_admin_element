@@ -15,7 +15,19 @@
         active-text-color="#409EFF"
         :style="{ height: settings.showLogo ? 'calc(100vh - 60px)' : '100vh' }"
       >
-        <!-- 递归渲染菜单 -->
+        <!-- 仪表盘 - 固定菜单 -->
+        <el-menu-item index="/dashboard">
+          <el-icon><HomeFilled /></el-icon>
+          <template #title>仪表盘</template>
+        </el-menu-item>
+
+        <!-- Demo 页面 - 静态路由 -->
+        <el-menu-item index="/demo">
+          <el-icon><Document /></el-icon>
+          <template #title>Demo 示例</template>
+        </el-menu-item>
+
+        <!-- 动态菜单 -->
         <sidebar-item
           v-for="menu in sidebarMenus"
           :key="menu.id"
@@ -29,6 +41,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { HomeFilled, Document, User, Setting } from '@element-plus/icons-vue'
 import { useSettingsStore } from '@/stores/settings'
 import { usePermissionStore } from '@/stores/permission'
 import SidebarItem from './SidebarItem.vue'

@@ -1,0 +1,533 @@
+// RichEditor 样式 - 可独立迁移到其他项目
+// 配合 Quill.js 富文本编辑器使用
+
+.rich-editor {
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  overflow: hidden;
+
+  // 工具栏样式
+  .editor-toolbar {
+    border-bottom: 1px solid #dcdfe6;
+    background-color: #f5f7fa;
+
+    // Quill 工具栏覆盖样式
+    .ql-toolbar {
+      border: none;
+      background-color: transparent;
+      padding: 8px;
+
+      .ql-formats {
+        margin-right: 12px;
+
+        &:last-child {
+          margin-right: 0;
+        }
+      }
+
+      // 按钮悬停效果
+      button {
+        &:hover {
+          background-color: #e4e7ed;
+        }
+
+        &.ql-active {
+          background-color: #ecf5ff;
+          color: #409eff;
+        }
+      }
+
+      // 下拉框样式
+      select {
+        height: 28px;
+        border: 1px solid #dcdfe6;
+        border-radius: 4px;
+        background-color: #fff;
+        padding: 0 8px;
+
+        &:hover {
+          border-color: #c0c4cc;
+        }
+
+        &:focus {
+          border-color: #409eff;
+        }
+      }
+    }
+  }
+
+  // 编辑器内容区域
+  .editor-content {
+    min-height: 300px;
+    max-height: 500px;
+    overflow-y: auto;
+    background-color: #fff;
+
+    .ql-editor {
+      min-height: 300px;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 12px 15px;
+
+      // 占位符样式
+      &.ql-blank::before {
+        color: #a8abb2;
+        font-style: normal;
+        left: 15px;
+        right: 15px;
+      }
+
+      // 基础排版样式
+      p {
+        margin: 0 0 0.8em 0;
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+
+      h1, h2, h3, h4, h5, h6 {
+        margin: 1.2em 0 0.6em 0;
+        font-weight: 600;
+        line-height: 1.4;
+
+        &:first-child {
+          margin-top: 0;
+        }
+      }
+
+      h1 { font-size: 2em; }
+      h2 { font-size: 1.75em; }
+      h3 { font-size: 1.5em; }
+      h4 { font-size: 1.25em; }
+      h5 { font-size: 1.1em; }
+      h6 { font-size: 1em; }
+
+      // 列表样式
+      ol, ul {
+        padding-left: 1.5em;
+        margin: 0.8em 0;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+
+      li {
+        margin-bottom: 0.25em;
+        padding-left: 0.3em;
+
+        &::marker {
+          color: #606266;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+
+      ol li {
+        list-style-type: decimal;
+      }
+
+      ul li {
+        list-style-type: disc;
+      }
+
+      ul ul li {
+        list-style-type: circle;
+      }
+
+      ul ul ul li {
+        list-style-type: square;
+      }
+
+      // 缩进样式 (支持 1-8 级)
+      .ql-indent-1 { padding-left: 3em; }
+      .ql-indent-2 { padding-left: 6em; }
+      .ql-indent-3 { padding-left: 9em; }
+      .ql-indent-4 { padding-left: 12em; }
+      .ql-indent-5 { padding-left: 15em; }
+      .ql-indent-6 { padding-left: 18em; }
+      .ql-indent-7 { padding-left: 21em; }
+      .ql-indent-8 { padding-left: 24em; }
+
+      // 对齐样式
+      .ql-align-center {
+        text-align: center;
+      }
+
+      .ql-align-right {
+        text-align: right;
+      }
+
+      .ql-align-justify {
+        text-align: justify;
+      }
+
+      // 文本样式
+      strong, b {
+        font-weight: 600;
+      }
+
+      em, i {
+        font-style: italic;
+      }
+
+      u {
+        text-decoration: underline;
+      }
+
+      s, strike, del {
+        text-decoration: line-through;
+      }
+
+      // 链接样式
+      a {
+        color: #409eff;
+        text-decoration: none;
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+
+      // 图片样式
+      img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0.8em 0;
+        border-radius: 4px;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+
+      // 代码块样式
+      pre {
+        background-color: #f5f7fa;
+        border: 1px solid #e4e7ed;
+        border-radius: 4px;
+        padding: 12px 15px;
+        margin: 0.8em 0;
+        overflow-x: auto;
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        font-size: 13px;
+        line-height: 1.5;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        code {
+          background: transparent;
+          padding: 0;
+          border: none;
+          font-size: inherit;
+          color: inherit;
+        }
+      }
+
+      code {
+        background-color: #f5f7fa;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        font-size: 0.9em;
+        color: #e83e8c;
+      }
+
+      // 引用样式
+      blockquote {
+        border-left: 4px solid #409eff;
+        margin: 0.8em 0;
+        padding: 0.5em 1em;
+        background-color: #f5f7fa;
+        color: #606266;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        p:last-child {
+          margin-bottom: 0;
+        }
+      }
+
+      // 水平线
+      hr {
+        border: none;
+        border-top: 1px solid #dcdfe6;
+        margin: 1.5em 0;
+      }
+
+      // 表格基础样式 (如启用表格模块)
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.8em 0;
+
+        th, td {
+          border: 1px solid #dcdfe6;
+          padding: 8px 12px;
+          text-align: left;
+        }
+
+        th {
+          background-color: #f5f7fa;
+          font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+          background-color: #fafafa;
+        }
+      }
+    }
+  }
+
+  // 只读模式
+  &.is-readonly {
+    .editor-toolbar {
+      display: none;
+    }
+
+    .editor-content {
+      background-color: #f5f7fa;
+    }
+  }
+
+  // 禁用状态
+  &.is-disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+// 工具提示 (可选)
+.rich-editor-tooltip {
+  position: absolute;
+  background-color: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 2000;
+  pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: rgba(0, 0, 0, 0.8);
+  }
+}
+
+// 图片上传进度条 (可选)
+.rich-editor-upload-progress {
+  position: relative;
+  display: inline-block;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+  }
+
+  .progress-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background-color: #409eff;
+    transition: width 0.3s ease;
+  }
+}
+
+// ============================================
+// 富文本内容预览样式
+// ============================================
+// 用于 v-html 渲染富文本内容的容器
+// 使用方法: <div class="rich-content" v-html="content"></div>
+
+.rich-content {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #303133;
+  white-space: pre-wrap; // 保留空格和换行，自动换行
+  word-wrap: break-word; // 长单词换行
+  word-break: break-all; // 允许在单词内换行
+
+  // 基础排版
+  p {
+    margin: 0 0 0.8em 0;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    margin: 1.2em 0 0.6em 0;
+    font-weight: 600;
+    line-height: 1.4;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.75em; }
+  h3 { font-size: 1.5em; }
+  h4 { font-size: 1.25em; }
+  h5 { font-size: 1.1em; }
+  h6 { font-size: 1em; }
+
+  // 列表
+  ol, ul {
+    padding-left: 1.5em;
+    margin: 0.8em 0;
+  }
+
+  li {
+    margin-bottom: 0.25em;
+  }
+
+  ol li {
+    list-style-type: decimal;
+  }
+
+  ul li {
+    list-style-type: disc;
+  }
+
+  // 缩进
+  .ql-indent-1 { padding-left: 3em; }
+  .ql-indent-2 { padding-left: 6em; }
+  .ql-indent-3 { padding-left: 9em; }
+  .ql-indent-4 { padding-left: 12em; }
+  .ql-indent-5 { padding-left: 15em; }
+  .ql-indent-6 { padding-left: 18em; }
+  .ql-indent-7 { padding-left: 21em; }
+  .ql-indent-8 { padding-left: 24em; }
+
+  // 对齐
+  .ql-align-center { text-align: center; }
+  .ql-align-right { text-align: right; }
+  .ql-align-justify { text-align: justify; }
+
+  // 链接
+  a {
+    color: #409eff;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // 图片
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0.8em 0;
+    border-radius: 4px;
+  }
+
+  // 代码块
+  pre {
+    background-color: #f5f7fa;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    padding: 12px 15px;
+    margin: 0.8em 0;
+    overflow-x: auto;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap; // 代码块也保留空格
+    word-wrap: break-word;
+  }
+
+  code {
+    background-color: #f5f7fa;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 0.9em;
+    color: #e83e8c;
+  }
+
+  // 引用
+  blockquote {
+    border-left: 4px solid #409eff;
+    margin: 0.8em 0;
+    padding: 0.5em 1em;
+    background-color: #f5f7fa;
+    color: #606266;
+  }
+
+  // 水平线
+  hr {
+    border: none;
+    border-top: 1px solid #dcdfe6;
+    margin: 1.5em 0;
+  }
+
+  // 表格
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.8em 0;
+
+    th, td {
+      border: 1px solid #dcdfe6;
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f5f7fa;
+      font-weight: 600;
+    }
+  }
+}
+
+// 预览容器样式（可选，用于包裹 rich-content）
+.rich-content-wrapper {
+  padding: 20px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background-color: #f5f7fa;
+  min-height: 200px;
+  max-height: 500px;
+  overflow-y: auto;
+}

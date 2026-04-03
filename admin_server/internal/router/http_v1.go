@@ -14,6 +14,7 @@ func RegisterV1Routes(r *gin.Engine) {
 	roleHandler := handler.NewRoleHandler()
 	menuHandler := handler.NewMenuHandler()
 	authHandler := handler.NewAuthHandler()
+	demoHandler := handler.NewDemoHandler()
 
 	// API 路由组
 	api := r.Group("/api")
@@ -47,6 +48,9 @@ func RegisterV1Routes(r *gin.Engine) {
 
 				// 菜单相关
 				registerMenuRoutes(authorized, menuHandler)
+
+				// Demo 路由
+				registerDemoRoutes(authorized, demoHandler)
 			}
 		}
 	}
@@ -101,5 +105,17 @@ func registerMenuRoutes(r *gin.RouterGroup, h *handler.MenuHandler) {
 		user.GET("/menus", h.GetUserMenus)
 		user.GET("/permissions", h.GetUserPermissions)
 		user.POST("/check-permission", h.CheckPermission)
+	}
+}
+
+// registerDemoRoutes 注册 Demo 路由
+func registerDemoRoutes(r *gin.RouterGroup, h *handler.DemoHandler) {
+	demo := r.Group("/demo")
+	{
+		demo.GET("/list", h.List)
+		demo.POST("/upload", h.Upload)
+		demo.GET("/files", h.GetFiles)
+		demo.PUT("/:id", h.Update)
+		demo.DELETE("/:id", h.Delete)
 	}
 }

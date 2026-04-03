@@ -11,6 +11,20 @@ export const constantRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/login/index.vue'),
     meta: { title: '登录', hidden: true, public: true },
   },
+  // 仪表盘
+  {
+    path: "/dashboard",
+    component: Layout,
+    children:[
+      {
+        path: '',
+        name: "Dashboard",
+        component: () => import("@/views/dashboard/index.vue"),
+        meta: { title: "仪表盘", }
+      }
+    ]
+
+  },
   // 个人中心
   {
     path: '/profile',
@@ -34,6 +48,19 @@ export const constantRoutes: RouteRecordRaw[] = [
         name: 'Settings',
         component: () => import('@/views/settings/index.vue'),
         meta: { title: '系统设置' },
+      },
+    ],
+  },
+  // Demo 页面（静态路由）
+  {
+    path: '/demo',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'Demo',
+        component: () => import('@/views/demo/index.vue'),
+        meta: { title: 'Demo 示例' },
       },
     ],
   },
