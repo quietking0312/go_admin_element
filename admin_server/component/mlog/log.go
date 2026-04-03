@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"gopkg.in/natefinch/lumberjack.v2"
@@ -15,6 +16,8 @@ var (
 	logger *zap.Logger
 	// 全局 sugar logger 实例
 	sugarLogger *zap.SugaredLogger
+	// 用于直接返回给调用方使用的底层 logger（抵消 mlog 封装层带来的 AddCallerSkip(1)）
+	ctxBaseLogger *zap.Logger
 )
 
 // Config 日志配置
@@ -98,6 +101,8 @@ func Init(cfg *Config) error {
 	core := zapcore.NewTee(cores...)
 	logger = zap.New(core, zap.AddCaller(), zap.AddCallerSkip(1), zap.AddStacktrace(zapcore.ErrorLevel))
 	sugarLogger = logger.Sugar()
+	// 生成一个抵消 skip 的 logger，供外部直接调用 .Error() 等使用，确保 caller 指向真正的业务代码
+	ctxBaseLogger = logger.WithOptions(zap.AddCallerSkip(-1))
 
 	return nil
 }
@@ -152,62 +157,62 @@ func customTimeEncoder(t time.Time, enc zapcore.PrimitiveArrayEncoder) {
 
 // Debug 调试日志
 func Debug(msg string, fields ...zap.Field) {
-	logger.Debug(msg, fields...)
+	Logger().Debug(msg, fields...)
 }
 
 // Debugf 调试日志（格式化）
 func Debugf(template string, args ...interface{}) {
-	sugarLogger.Debugf(template, args...)
+	Sugar().Debugf(template, args...)
 }
 
 // Info 信息日志
 func Info(msg string, fields ...zap.Field) {
-	logger.Info(msg, fields...)
+	Logger().Info(msg, fields...)
 }
 
 // Infof 信息日志（格式化）
 func Infof(template string, args ...interface{}) {
-	sugarLogger.Infof(template, args...)
+	Sugar().Infof(template, args...)
 }
 
 // Warn 警告日志
 func Warn(msg string, fields ...zap.Field) {
-	logger.Warn(msg, fields...)
+	Logger().Warn(msg, fields...)
 }
 
 // Warnf 警告日志（格式化）
 func Warnf(template string, args ...interface{}) {
-	sugarLogger.Warnf(template, args...)
+	Sugar().Warnf(template, args...)
 }
 
 // Error 错误日志
 func Error(msg string, fields ...zap.Field) {
-	logger.Error(msg, fields...)
+	Logger().Error(msg, fields...)
 }
 
 // Errorf 错误日志（格式化）
 func Errorf(template string, args ...interface{}) {
-	sugarLogger.Errorf(template, args...)
+	Sugar().Errorf(template, args...)
 }
 
 // Fatal 致命日志
 func Fatal(msg string, fields ...zap.Field) {
-	logger.Fatal(msg, fields...)
+	Logger().Fatal(msg, fields...)
 }
 
 // Fatalf 致命日志（格式化）
 func Fatalf(template string, args ...interface{}) {
-	sugarLogger.Fatalf(template, args...)
+	Sugar().Fatalf(template, args...)
 }
 
 // Panic 恐慌日志
 func Panic(msg string, fields ...zap.Field) {
-	logger.Panic(msg, fields...)
+	Logger().Panic(msg, fields...)
 }
 
 // Panicf 恐慌日志（格式化）
 func Panicf(template string, args ...interface{}) {
-	sugarLogger.Panicf(template, args...)
+	Sugar().Panicf(template, args...)
 }
 
 // Sync 同步日志缓冲区
@@ -220,25 +225,79 @@ func Sync() error {
 
 // Logger 获取原始 logger 实例
 func Logger() *zap.Logger {
+	if logger == nil {
+		return zap.NewNop()
+	}
 	return logger
 }
 
 // Sugar 获取 sugar logger 实例
 func Sugar() *zap.SugaredLogger {
+	if sugarLogger == nil {
+		return zap.NewNop().Sugar()
+	}
 	return sugarLogger
 }
 
 // With 创建带有字段的 logger
 func With(fields ...zap.Field) *zap.Logger {
-	return logger.With(fields...)
+	return Logger().With(fields...)
 }
 
 // WithOptions 创建带有选项的 logger
 func WithOptions(opts ...zap.Option) *zap.Logger {
-	return logger.WithOptions(opts...)
+	return Logger().WithOptions(opts...)
 }
 
 // Named 创建带有名称的 logger
 func Named(name string) *zap.Logger {
-	return logger.Named(name)
+	return Logger().Named(name)
+}
+
+// CtxLogger 从 Gin Context 中获取 request_id 并返回携带该字段的 logger
+// 返回的 logger 已修正 caller skip，确保直接调用 .Error() 等时 caller 指向业务代码
+func CtxLogger(c *gin.Context) *zap.Logger {
+	base := ctxBaseLogger
+	if base == nil {
+		base = zap.NewNop()
+	}
+	if c == nil {
+		return base
+	}
+	if v, exists := c.Get("request_id"); exists {
+		if id, ok := v.(string); ok && id != "" {
+			return base.With(zap.String("request_id", id))
+		}
+	}
+	return base
+}
+
+// CtxDebug 携带 request_id 的 Debug 日志
+func CtxDebug(c *gin.Context, msg string, fields ...zap.Field) {
+	CtxLogger(c).Debug(msg, fields...)
+}
+
+// CtxInfo 携带 request_id 的 Info 日志
+func CtxInfo(c *gin.Context, msg string, fields ...zap.Field) {
+	CtxLogger(c).Info(msg, fields...)
+}
+
+// CtxWarn 携带 request_id 的 Warn 日志
+func CtxWarn(c *gin.Context, msg string, fields ...zap.Field) {
+	CtxLogger(c).Warn(msg, fields...)
+}
+
+// CtxError 携带 request_id 的 Error 日志
+func CtxError(c *gin.Context, msg string, fields ...zap.Field) {
+	CtxLogger(c).Error(msg, fields...)
+}
+
+// CtxFatal 携带 request_id 的 Fatal 日志
+func CtxFatal(c *gin.Context, msg string, fields ...zap.Field) {
+	CtxLogger(c).Fatal(msg, fields...)
+}
+
+// CtxPanic 携带 request_id 的 Panic 日志
+func CtxPanic(c *gin.Context, msg string, fields ...zap.Field) {
+	CtxLogger(c).Panic(msg, fields...)
 }

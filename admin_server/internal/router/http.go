@@ -54,6 +54,8 @@ func SetupRouter() *gin.Engine {
 
 // registerMiddleware 注册全局中间件
 func registerMiddleware(r *gin.Engine) {
+	// 请求ID中间件（需要放在最前面，确保后续中间件都能使用 request_id）
+	r.Use(middleware.RequestID())
 	// 跨域中间件
 	r.Use(middleware.CORS())
 }

@@ -2,9 +2,17 @@ package cmd
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+
+	"admin_server/component/msqlx"
+	"admin_server/internal/conf"
+	"admin_server/internal/migrate"
 
 	"github.com/spf13/cobra"
 )
+
+var migrationsDir string
 
 // migrateCmd 代表数据库迁移命令
 var migrateCmd = &cobra.Command{
@@ -21,19 +29,16 @@ var migrateUpCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		step, _ := cmd.Flags().GetInt("step")
 
-		fmt.Println("执行数据库升级...")
-		if step > 0 {
-			fmt.Printf("升级步数: %d\n", step)
-		} else {
-			fmt.Println("升级到最新版本")
+		if err := initDB(); err != nil {
+			fmt.Fprintf(os.Stderr, "初始化数据库失败: %v\n", err)
+			os.Exit(1)
 		}
 
-		// TODO: 实现数据库迁移逻辑
-		// 1. 连接数据库
-		// 2. 读取迁移文件
-		// 3. 执行迁移
-
-		fmt.Println("数据库升级完成")
+		manager := migrate.NewManager(migrationsDir)
+		if err := manager.Up(step); err != nil {
+			fmt.Fprintf(os.Stderr, "数据库升级失败: %v\n", err)
+			os.Exit(1)
+		}
 	},
 }
 
@@ -48,11 +53,16 @@ var migrateDownCmd = &cobra.Command{
 			step = 1
 		}
 
-		fmt.Printf("执行数据库回滚，回滚步数: %d\n", step)
+		if err := initDB(); err != nil {
+			fmt.Fprintf(os.Stderr, "初始化数据库失败: %v\n", err)
+			os.Exit(1)
+		}
 
-		// TODO: 实现数据库回滚逻辑
-
-		fmt.Println("数据库回滚完成")
+		manager := migrate.NewManager(migrationsDir)
+		if err := manager.Down(step); err != nil {
+			fmt.Fprintf(os.Stderr, "数据库回滚失败: %v\n", err)
+			os.Exit(1)
+		}
 	},
 }
 
@@ -62,11 +72,41 @@ var migrateStatusCmd = &cobra.Command{
 	Short: "查看迁移状态",
 	Long:  `显示当前数据库迁移的状态和版本信息。`,
 	Run: func(cmd *cobra.Command, args []string) {
+		if err := initDB(); err != nil {
+			fmt.Fprintf(os.Stderr, "初始化数据库失败: %v\n", err)
+			os.Exit(1)
+		}
+
+		manager := migrate.NewManager(migrationsDir)
+		status, err := manager.Status()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "获取迁移状态失败: %v\n", err)
+			os.Exit(1)
+		}
+
 		fmt.Println("数据库迁移状态:")
 		fmt.Println("===============")
-		fmt.Println("当前版本: v0.0.0")
-		fmt.Println("最新版本: v0.0.0")
-		fmt.Println("状态: 已是最新")
+		fmt.Printf("总迁移数: %d\n", len(status.All))
+		fmt.Printf("已应用:   %d\n", len(status.Applied))
+		fmt.Printf("待执行:   %d\n", len(status.Pending))
+		fmt.Println()
+
+		if len(status.Applied) > 0 {
+			fmt.Println("已应用的迁移:")
+			for _, m := range status.Applied {
+				fmt.Printf("  [✓] %s %s (%s)\n", m.Version, m.Description, status.AppliedAt[m.Version].Format("2006-01-02 15:04:05"))
+			}
+			fmt.Println()
+		}
+
+		if len(status.Pending) > 0 {
+			fmt.Println("待执行的迁移:")
+			for _, m := range status.Pending {
+				fmt.Printf("  [ ] %s %s\n", m.Version, m.Description)
+			}
+		} else {
+			fmt.Println("所有迁移已是最新")
+		}
 	},
 }
 
@@ -74,26 +114,28 @@ var migrateStatusCmd = &cobra.Command{
 var migrateCreateCmd = &cobra.Command{
 	Use:   "create [name]",
 	Short: "创建新的迁移文件",
-	Long:  `创建一个新的数据库迁移文件模板。`,
+	Long:  `创建一个新的数据库迁移文件模板（包含 .up.sql 和 .down.sql）。`,
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		name := args[0]
 		ext, _ := cmd.Flags().GetString("ext")
 
-		// 生成时间戳
-		// timestamp := time.Now().Format("20060102150405")
-		// filename := fmt.Sprintf("%s_%s.%s", timestamp, name, ext)
-
-		fmt.Printf("创建迁移文件: %s\n", name)
-		fmt.Printf("文件类型: %s\n", ext)
-
-		// TODO: 创建迁移文件
-
-		fmt.Println("迁移文件创建成功")
+		manager := migrate.NewManager(migrationsDir)
+		if err := manager.Create(name, ext); err != nil {
+			fmt.Fprintf(os.Stderr, "创建迁移文件失败: %v\n", err)
+			os.Exit(1)
+		}
 	},
 }
 
 func init() {
+	// 默认迁移目录
+	exePath, err := os.Getwd()
+	if err != nil {
+		exePath = "."
+	}
+	migrationsDir = filepath.Join(exePath, "migrations")
+
 	// 添加子命令
 	migrateCmd.AddCommand(migrateUpCmd)
 	migrateCmd.AddCommand(migrateDownCmd)
@@ -104,4 +146,26 @@ func init() {
 	migrateUpCmd.Flags().IntP("step", "s", 0, "升级步数，0表示全部")
 	migrateDownCmd.Flags().IntP("step", "s", 1, "回滚步数")
 	migrateCreateCmd.Flags().StringP("ext", "e", "sql", "迁移文件扩展名")
+	migrateCmd.PersistentFlags().StringVar(&migrationsDir, "path", migrationsDir, "迁移文件目录")
+}
+
+// initDB 初始化数据库连接（迁移专用）
+func initDB() error {
+	cfg := conf.NewConfig()
+
+	dbCfg := &msqlx.Config{
+		Driver:          cfg.Database.Driver,
+		Host:            cfg.Database.Host,
+		Port:            cfg.Database.Port,
+		Database:        cfg.Database.Database,
+		Username:        cfg.Database.Username,
+		Password:        cfg.Database.Password,
+		Charset:         cfg.Database.Charset,
+		MaxOpenConns:    1,
+		MaxIdleConns:    1,
+		ConnMaxLifetime: 3600,
+		ConnMaxIdleTime: 300,
+	}
+
+	return msqlx.Init(dbCfg)
 }
