@@ -28,6 +28,30 @@ export const usePermissionStore = defineStore('permission', () => {
 
   // Actions
   
+  // 静态仪表盘菜单（固定显示在侧边栏首位）
+  const staticDashboardMenu = {
+    id: 0,
+    menu_name: '仪表盘',
+    menu_code: 'dashboard',
+    path: '/dashboard',
+    icon: 'HomeFilled',
+    menu_type: 1,
+    sort_order: 0,
+    children: [],
+  }
+
+  // 静态 Demo 菜单
+  const staticDemoMenu = {
+    id: -1,
+    menu_name: 'Demo 示例',
+    menu_code: 'demo',
+    path: '/demo',
+    icon: 'Document',
+    menu_type: 1,
+    sort_order: 999,
+    children: [],
+  }
+
   // 根据菜单生成路由配置
   const generateAndSetRoutes = (menus: any[]) => {
     // 扁平化处理菜单，生成所有路由
@@ -43,9 +67,9 @@ export const usePermissionStore = defineStore('permission', () => {
     
     // 为每个路由创建一个 Layout 包装
     // 这样每个路由都是独立的，不会有嵌套路由的路径问题
-    const layoutRoutes: RouteRecordRaw[] = flatRoutes.map(route => ({
+    const layoutRoutes = flatRoutes.map(route => ({
       path: route.path,
-      name: `${route.name}Layout`,
+      name: `${String(route.name)}Layout`,
       component: Layout,
       redirect: route.path,
       children: [
@@ -56,22 +80,20 @@ export const usePermissionStore = defineStore('permission', () => {
           meta: route.meta,
         }
       ],
-    }))
-    
-    // 添加首页重定向
-    const dashboardRoute = flatRoutes.find(r => r.path === '/dashboard')
-    if (dashboardRoute && !layoutRoutes.find(r => r.path === '/')) {
-      layoutRoutes.unshift({
-        path: '/',
-        name: 'Home',
-        component: Layout,
-        redirect: '/dashboard',
-        children: [],
-      })
-    }
+    })) as RouteRecordRaw[]
     
     dynamicRoutes.value = layoutRoutes
-    sidebarMenus.value = flattenMenus(menus)
+    
+    // 过滤掉后端返回的静态菜单（避免重复）
+    const filteredMenus = menus.filter((menu: any) => 
+      menu.menu_code !== 'dashboard' && menu.path !== '/dashboard' &&
+      menu.menu_code !== 'demo' && menu.path !== '/demo'
+    )
+    
+    // 合并静态菜单和动态菜单
+    // 顺序：仪表盘 -> 动态菜单 -> Demo
+    const allMenus = [staticDashboardMenu, ...filteredMenus, staticDemoMenu]
+    sidebarMenus.value = flattenMenus(allMenus)
     
     return layoutRoutes
   }

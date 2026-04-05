@@ -15,6 +15,7 @@ func RegisterV1Routes(r *gin.Engine) {
 	menuHandler := handler.NewMenuHandler()
 	authHandler := handler.NewAuthHandler()
 	demoHandler := handler.NewDemoHandler()
+	logHandler := handler.NewOperationLogHandler()
 
 	// API 路由组
 	api := r.Group("/api")
@@ -51,6 +52,9 @@ func RegisterV1Routes(r *gin.Engine) {
 
 				// Demo 路由
 				registerDemoRoutes(authorized, demoHandler)
+
+				// 操作日志路由
+				registerOperationLogRoutes(authorized, logHandler)
 			}
 		}
 	}
@@ -117,5 +121,18 @@ func registerDemoRoutes(r *gin.RouterGroup, h *handler.DemoHandler) {
 		demo.GET("/files", h.GetFiles)
 		demo.PUT("/:id", h.Update)
 		demo.DELETE("/:id", h.Delete)
+	}
+}
+
+// registerOperationLogRoutes 注册操作日志路由
+func registerOperationLogRoutes(r *gin.RouterGroup, h *handler.OperationLogHandler) {
+	log := r.Group("/logs")
+	{
+		log.GET("/list", h.List)
+		log.GET("/options", h.GetFilterOptions)
+		log.GET("/:id", h.GetByID)
+		log.DELETE("/:id", h.Delete)
+		log.DELETE("/batch", h.DeleteBatch)
+		log.DELETE("/clear", h.Clear)
 	}
 }

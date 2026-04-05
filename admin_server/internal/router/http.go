@@ -58,6 +58,8 @@ func registerMiddleware(r *gin.Engine) {
 	r.Use(middleware.RequestID())
 	// 跨域中间件
 	r.Use(middleware.CORS())
+	// 操作日志中间件（放在 CORS 之后，JWT 之前，以便记录所有请求）
+	r.Use(middleware.OperationLogMiddleware())
 }
 
 // registerBaseRoutes 注册基础路由

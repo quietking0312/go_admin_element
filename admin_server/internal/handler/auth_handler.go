@@ -36,7 +36,7 @@ func (h *AuthHandler) GetUserInfo(c *gin.Context) {
 		return
 	}
 
-	user, err := h.userService.GetByID(userID)
+	user, err := h.userService.GetByID(c.Request.Context(), userID)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1001,
@@ -47,14 +47,11 @@ func (h *AuthHandler) GetUserInfo(c *gin.Context) {
 
 	// 获取用户角色信息
 	roles := []string{}
-	if user.Role != nil {
-		roles = append(roles, user.Role.RoleCode)
-	}
 
 	// 获取用户权限
 	permissions := []string{}
-	if user.RoleID != nil && *user.RoleID > 0 {
-		perms, err := h.roleService.GetRolePermissions(*user.RoleID)
+	if user.RoleId != nil && *user.RoleId > 0 {
+		perms, err := h.roleService.GetPermissions(c.Request.Context(), *user.RoleId)
 		if err == nil {
 			permissions = perms
 		}
@@ -64,7 +61,7 @@ func (h *AuthHandler) GetUserInfo(c *gin.Context) {
 		"code":    0,
 		"message": "获取成功",
 		"data": gin.H{
-			"id":          user.ID,
+			"id":          user.Id,
 			"username":    user.Username,
 			"nickname":    user.Nickname,
 			"email":       user.Email,
@@ -94,7 +91,7 @@ func (h *AuthHandler) GetUserMenus(c *gin.Context) {
 	}
 
 	// 获取菜单树
-	menus, err := h.menuService.GetUserMenuTree(roleID)
+	menus, err := h.menuService.GetUserMenuTree(c.Request.Context(), roleID)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"code":    1001,
@@ -104,7 +101,7 @@ func (h *AuthHandler) GetUserMenus(c *gin.Context) {
 	}
 
 	// 获取权限列表
-	permissions, err := h.menuService.GetUserPermissions(roleID)
+	permissions, err := h.menuService.GetUserPermissions(c.Request.Context(), roleID)
 	if err != nil {
 		permissions = []string{}
 	}

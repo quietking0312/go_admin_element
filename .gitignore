@@ -14,3 +14,5 @@
 admin_server/logs
 # Dependency directories (remove the comment below to include it)
 # vendor/
+__pycache__
+protoc-33.2-win64

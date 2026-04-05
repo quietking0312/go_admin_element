@@ -2,8 +2,8 @@ package handler
 
 import (
 	"admin_server/internal/service"
+	"admin_server/internal/utils"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,15 +23,11 @@ func NewUserHandler() *UserHandler {
 // Create 创建用户
 func (h *UserHandler) Create(c *gin.Context) {
 	var req service.CreateUserRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "请求参数错误: " + err.Error(),
-		})
+	if !utils.MustBindJSON(c, &req) {
 		return
 	}
 
-	user, err := h.service.Create(&req)
+	user, err := h.service.Create(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"code":    500,
@@ -49,17 +45,12 @@ func (h *UserHandler) Create(c *gin.Context) {
 
 // GetByID 根据ID获取用户
 func (h *UserHandler) GetByID(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := strconv.ParseUint(idStr, 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "ID格式错误",
-		})
+	id, ok := utils.MustParamUint64(c, "id")
+	if !ok {
 		return
 	}
 
-	user, err := h.service.GetByID(id)
+	user, err := h.service.GetByID(c.Request.Context(), id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"code":    404,
@@ -77,28 +68,18 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 
 // Update 更新用户
 func (h *UserHandler) Update(c *gin.Context) {
+	id, ok := utils.MustParamUint64(c, "id")
+	if !ok {
+		return
+	}
+
 	var req service.UpdateUserRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "请求参数错误: " + err.Error(),
-		})
+	if !utils.MustBindJSON(c, &req) {
 		return
 	}
+	req.Id = id
 
-	// 从URL获取ID
-	idStr := c.Param("id")
-	id, err := strconv.ParseUint(idStr, 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "ID格式错误",
-		})
-		return
-	}
-	req.ID = id
-
-	if err := h.service.Update(&req); err != nil {
+	if err := h.service.Update(c.Request.Context(), &req); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"code":    500,
 			"message": err.Error(),
@@ -114,17 +95,12 @@ func (h *UserHandler) Update(c *gin.Context) {
 
 // Delete 删除用户
 func (h *UserHandler) Delete(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := strconv.ParseUint(idStr, 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "ID格式错误",
-		})
+	id, ok := utils.MustParamUint64(c, "id")
+	if !ok {
 		return
 	}
 
-	if err := h.service.Delete(id); err != nil {
+	if err := h.service.Delete(c.Request.Context(), id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"code":    500,
 			"message": err.Error(),
@@ -141,8 +117,8 @@ func (h *UserHandler) Delete(c *gin.Context) {
 // List 获取用户列表
 func (h *UserHandler) List(c *gin.Context) {
 	// 分页参数
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "10"))
+	page := utils.QueryInt(c, "page", 1)
+	pageSize := utils.QueryInt(c, "page_size", 10)
 	if page < 1 {
 		page = 1
 	}
@@ -151,9 +127,9 @@ func (h *UserHandler) List(c *gin.Context) {
 	}
 
 	// 搜索关键词
-	keyword := c.Query("keyword")
+	keyword := utils.Query(c, "keyword")
 
-	users, total, err := h.service.List(page, pageSize, keyword)
+	users, total, err := h.service.List(c.Request.Context(), page, pageSize, keyword, nil)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"code":    500,
@@ -177,16 +153,12 @@ func (h *UserHandler) List(c *gin.Context) {
 // Login 用户登录
 func (h *UserHandler) Login(c *gin.Context) {
 	var req service.LoginRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "请求参数错误: " + err.Error(),
-		})
+	if !utils.MustBindJSON(c, &req) {
 		return
 	}
 
-	ip := c.ClientIP()
-	resp, err := h.service.Login(&req, ip)
+	ip := utils.GetClientIP(c)
+	resp, err := h.service.Login(c.Request.Context(), &req, ip)
 	if err != nil {
 		// 登录失败返回 200，但业务码不为 0
 		// 这样前端会进入成功拦截器，正确显示错误消息
@@ -209,7 +181,7 @@ func (h *UserHandler) GetProfile(c *gin.Context) {
 	// TODO: 从 JWT 中获取用户ID
 	userID := uint64(1)
 
-	user, err := h.service.GetByID(userID)
+	user, err := h.service.GetByID(c.Request.Context(), userID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"code":    404,
@@ -231,18 +203,14 @@ func (h *UserHandler) UpdatePassword(c *gin.Context) {
 		OldPassword string `json:"old_password" binding:"required"`
 		NewPassword string `json:"new_password" binding:"required,min=6"`
 	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "请求参数错误: " + err.Error(),
-		})
+	if !utils.MustBindJSON(c, &req) {
 		return
 	}
 
 	// TODO: 从 JWT 中获取用户ID
 	userID := uint64(1)
 
-	if err := h.service.UpdatePassword(userID, req.OldPassword, req.NewPassword); err != nil {
+	if err := h.service.UpdatePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"code":    400,
 			"message": err.Error(),

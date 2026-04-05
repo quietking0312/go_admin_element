@@ -15,19 +15,7 @@
         active-text-color="#409EFF"
         :style="{ height: settings.showLogo ? 'calc(100vh - 60px)' : '100vh' }"
       >
-        <!-- 仪表盘 - 固定菜单 -->
-        <el-menu-item index="/dashboard">
-          <el-icon><HomeFilled /></el-icon>
-          <template #title>仪表盘</template>
-        </el-menu-item>
-
-        <!-- Demo 页面 - 静态路由 -->
-        <el-menu-item index="/demo">
-          <el-icon><Document /></el-icon>
-          <template #title>Demo 示例</template>
-        </el-menu-item>
-
-        <!-- 动态菜单 -->
+        <!-- 动态菜单（包含静态仪表盘和Demo） -->
         <sidebar-item
           v-for="menu in sidebarMenus"
           :key="menu.id"

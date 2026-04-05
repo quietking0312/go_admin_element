@@ -185,7 +185,10 @@ def process_struct_lines(lines: List[str], tag_configs: List[str], default_case:
                 tag_order.append(tag_key)
 
         new_tag_str = build_tag_string(tags, tag_order)
+        # 重建行，确保以换行符结尾（保留原始行的换行符）
         new_line = f"{indent}{field_name} {field_type}{' ' + new_tag_str if new_tag_str else ''}{tail}"
+        if not new_line.endswith('\n'):
+            new_line += '\n'
         new_lines.append(new_line)
 
     return new_lines

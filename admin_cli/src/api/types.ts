@@ -101,3 +101,41 @@ export interface UserMenusResponse {
   menus: Menu[]
   permissions: string[]
 }
+
+// 操作日志类型
+export interface OperationLog {
+  id: number
+  user_id?: number
+  username?: string
+  module?: string
+  action?: string
+  description?: string
+  request_method?: string
+  request_url?: string
+  request_params?: string
+  response_data?: string
+  ip?: string
+  ip_location?: string
+  user_agent?: string
+  execute_time?: number
+  status: number
+  error_msg?: string
+  created_at: string
+}
+
+// 操作日志查询参数
+export interface OperationLogQueryParams extends PageParams {
+  username?: string
+  module?: string
+  action?: string
+  status?: number
+  user_id?: number
+  start_time?: string
+  end_time?: string
+}
+
+// 操作日志筛选选项
+export interface OperationLogOptions {
+  modules: string[]
+  actions: string[]
+}

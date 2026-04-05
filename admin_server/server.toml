@@ -27,7 +27,7 @@ conn_max_idle_time = 300
 
 # 日志配置
 [log]
-level = "info"          # debug, info, warn, error, fatal
+level = "debug"          # debug, info, warn, error, fatal
 format = "console"      # console, json
 output = "./logs/app.log"
 console = true

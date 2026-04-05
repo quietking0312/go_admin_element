@@ -36,8 +36,8 @@ export function deleteMenu(id: number) {
   return http.delete<null>(`/api/v1/menu/${id}`)
 }
 
-// 获取当前用户的菜单
-export function getUserMenus() {
+// 获取当前用户的菜单列表（仅菜单）
+export function getCurrentUserMenus() {
   return http.get<Menu[]>('/api/v1/user/menus')
 }
 

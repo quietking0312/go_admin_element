@@ -1,0 +1,389 @@
+syntax = "proto3";
+
+package server;
+option go_package = "admin_server/internal/handler/pb";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// ==================== 通用响应 ====================
+
+message CommonResponse {
+  int32 code = 1;                // 业务状态码 0=成功
+  string message = 2;            // 提示信息
+}
+
+message PageInfo {
+  int32 page = 1;                // 当前页
+  int32 page_size = 2;           // 每页数量
+  int64 total = 3;               // 总数量
+}
+
+// ==================== 用户模块 ====================
+
+// 创建用户请求
+message CreateUserRequest {
+  string username = 1;           // 用户名（必填）
+  string password = 2;           // 密码（必填）
+  string nickname = 3;           // 昵称
+  string email = 4;              // 邮箱
+  string phone = 5;              // 电话
+  string avatar = 6;             // 头像
+  uint64 role_id = 7;            // 角色ID
+  int32 status = 8;              // 状态 1=启用 2=禁用
+}
+
+message CreateUserResponse {
+  int32 code = 1;
+  string message = 2;
+  UserInfo data = 3;
+}
+
+// 更新用户请求
+message UpdateUserRequest {
+  uint64 id = 1;                 // 用户ID（路径参数）
+  string nickname = 2;
+  string email = 3;
+  string phone = 4;
+  string avatar = 5;
+  uint64 role_id = 6;
+  int32 status = 7;
+}
+
+message UpdateUserResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// 用户详情请求
+message GetUserRequest {
+  uint64 id = 1;                 // 用户ID（路径参数）
+}
+
+message GetUserResponse {
+  int32 code = 1;
+  string message = 2;
+  UserInfo data = 3;
+}
+
+// 删除用户请求
+message DeleteUserRequest {
+  uint64 id = 1;                 // 用户ID（路径参数）
+}
+
+message DeleteUserResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// 用户列表请求
+message ListUserRequest {
+  int32 page = 1;                // 页码，默认1
+  int32 page_size = 2;           // 每页数量，默认10
+  string keyword = 3;            // 搜索关键词
+  int32 status = 4;              // 状态筛选
+}
+
+message ListUserResponse {
+  int32 code = 1;
+  string message = 2;
+  ListUserData data = 3;
+}
+
+message ListUserData {
+  repeated UserInfo list = 1;
+  PageInfo page_info = 2;
+}
+
+// 登录请求
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  int32 code = 1;
+  string message = 2;
+  LoginData data = 3;
+}
+
+message LoginData {
+  string token = 1;
+  int64 expires_at = 2;          // 过期时间戳
+  UserInfo user = 3;
+}
+
+// 修改密码请求
+message UpdatePasswordRequest {
+  string old_password = 1;
+  string new_password = 2;
+}
+
+message UpdatePasswordResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// 用户信息（响应数据）
+message UserInfo {
+  uint64 id = 1;
+  string username = 2;
+  string nickname = 3;
+  string email = 4;
+  string phone = 5;
+  string avatar = 6;
+  RoleInfo role = 7;             // 角色信息
+  int32 status = 8;
+  string last_login_time = 9;    // ISO 8601 格式
+  string created_at = 10;
+}
+
+// ==================== 角色模块 ====================
+
+message CreateRoleRequest {
+  string role_name = 1;
+  string role_code = 2;
+  string description = 3;
+  int32 status = 4;
+  int32 sort_order = 5;
+  repeated uint64 menu_ids = 6;  // 菜单权限ID列表
+}
+
+message CreateRoleResponse {
+  int32 code = 1;
+  string message = 2;
+  RoleInfo data = 3;
+}
+
+message UpdateRoleRequest {
+  uint64 id = 1;
+  string role_name = 2;
+  string role_code = 3;
+  string description = 4;
+  int32 status = 5;
+  int32 sort_order = 6;
+  repeated uint64 menu_ids = 7;
+}
+
+message UpdateRoleResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message GetRoleRequest {
+  uint64 id = 1;
+}
+
+message GetRoleResponse {
+  int32 code = 1;
+  string message = 2;
+  RoleInfo data = 3;
+}
+
+message DeleteRoleRequest {
+  uint64 id = 1;
+}
+
+message DeleteRoleResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message ListRoleRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  int32 status = 3;
+}
+
+message ListRoleResponse {
+  int32 code = 1;
+  string message = 2;
+  ListRoleData data = 3;
+}
+
+message ListRoleData {
+  repeated RoleInfo list = 1;
+  PageInfo page_info = 2;
+}
+
+message GetAllRoleResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated RoleInfo data = 3;
+}
+
+// 分配菜单权限
+message AssignMenusRequest {
+  uint64 role_id = 1;
+  repeated uint64 menu_ids = 2;
+}
+
+message AssignMenusResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message GetRoleMenusRequest {
+  uint64 role_id = 1;
+}
+
+message GetRoleMenusResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated MenuInfo data = 3;
+}
+
+// 角色信息
+message RoleInfo {
+  uint64 id = 1;
+  string role_name = 2;
+  string role_code = 3;
+  string description = 4;
+  int32 status = 5;
+  int32 sort_order = 6;
+  repeated MenuInfo menus = 7;
+  string created_at = 8;
+}
+
+// ==================== 菜单模块 ====================
+
+message CreateMenuRequest {
+  uint64 parent_id = 1;
+  string menu_name = 2;
+  string menu_code = 3;
+  string path = 4;
+  string component = 5;
+  string icon = 6;
+  int32 menu_type = 7;           // 1=目录 2=菜单 3=按钮
+  string permission = 8;
+  int32 sort_order = 9;
+  int32 status = 10;
+  bool is_hidden = 11;
+  bool is_external = 12;
+  string external_link = 13;
+  bool keep_alive = 14;
+}
+
+message CreateMenuResponse {
+  int32 code = 1;
+  string message = 2;
+  MenuInfo data = 3;
+}
+
+message UpdateMenuRequest {
+  uint64 id = 1;
+  uint64 parent_id = 2;
+  string menu_name = 3;
+  string menu_code = 4;
+  string path = 5;
+  string component = 6;
+  string icon = 7;
+  int32 menu_type = 8;
+  string permission = 9;
+  int32 sort_order = 10;
+  int32 status = 11;
+  bool is_hidden = 12;
+  bool is_external = 13;
+  string external_link = 14;
+  bool keep_alive = 15;
+}
+
+message UpdateMenuResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message GetMenuRequest {
+  uint64 id = 1;
+}
+
+message GetMenuResponse {
+  int32 code = 1;
+  string message = 2;
+  MenuInfo data = 3;
+}
+
+message DeleteMenuRequest {
+  uint64 id = 1;
+}
+
+message DeleteMenuResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message ListMenuRequest {
+  int32 menu_type = 1;
+  int32 status = 2;
+}
+
+message ListMenuResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated MenuInfo data = 3;
+}
+
+message GetMenuTreeResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated MenuInfo data = 3;
+}
+
+// 菜单信息
+message MenuInfo {
+  uint64 id = 1;
+  uint64 parent_id = 2;
+  string menu_name = 3;
+  string menu_code = 4;
+  string path = 5;
+  string component = 6;
+  string icon = 7;
+  int32 menu_type = 8;
+  string permission = 9;
+  int32 sort_order = 10;
+  int32 status = 11;
+  bool is_hidden = 12;
+  bool is_external = 13;
+  string external_link = 14;
+  bool keep_alive = 15;
+  repeated MenuInfo children = 16;
+  string created_at = 17;
+}
+
+// ==================== 认证模块 ====================
+
+message GetUserInfoResponse {
+  int32 code = 1;
+  string message = 2;
+  UserInfo data = 3;
+}
+
+message GetUserMenusResponse {
+  int32 code = 1;
+  string message = 2;
+  UserMenusData data = 3;
+}
+
+message UserMenusData {
+  repeated MenuInfo menus = 1;
+  repeated string permissions = 2;
+}
+
+// ==================== 文件上传 ====================
+
+message UploadFileRequest {
+  bytes file = 1;
+  string filename = 2;
+}
+
+message UploadFileResponse {
+  int32 code = 1;
+  string message = 2;
+  FileData data = 3;
+}
+
+message FileData {
+  string url = 1;
+  string filename = 2;
+  int64 size = 3;
+}
