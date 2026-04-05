@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/tencentyun/cos-go-sdk-v5"
@@ -71,12 +72,6 @@ func (s *COSStorage) Upload(ctx context.Context, reader io.Reader, opts *UploadO
 		opts = DefaultUploadOptions()
 	}
 
-	// 读取数据
-	data, err := io.ReadAll(reader)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUploadFailed, err)
-	}
-
 	// 生成或确定 key
 	key := opts.Key
 	if key == "" {
@@ -89,12 +84,17 @@ func (s *COSStorage) Upload(ctx context.Context, reader io.Reader, opts *UploadO
 		contentType = GetContentType(opts.Filename)
 	}
 
+	metaHeader := make(http.Header)
+	for k, v := range opts.Metadata {
+		metaHeader.Set(k, v)
+	}
+
 	// 构建选项
 	opt := &cos.ObjectPutOptions{
 		ObjectPutHeaderOptions: &cos.ObjectPutHeaderOptions{
 			ContentType: contentType,
+			XCosMetaXXX: &metaHeader,
 		},
-		XCosMetaXXX: opts.Metadata,
 	}
 
 	// 设置 ACL
@@ -103,8 +103,13 @@ func (s *COSStorage) Upload(ctx context.Context, reader io.Reader, opts *UploadO
 		opt.XCosACL = opts.ACL
 	}
 
+	var size int64
+	if lr, ok := reader.(interface{ Len() int }); ok {
+		size = int64(lr.Len())
+	}
+
 	// 上传
-	_, err = s.client.Object.Put(ctx, key, bytes.NewReader(data), opt)
+	_, err := s.client.Object.Put(ctx, key, reader, opt)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrUploadFailed, err)
 	}
@@ -116,7 +121,7 @@ func (s *COSStorage) Upload(ctx context.Context, reader io.Reader, opts *UploadO
 		info = &FileInfo{
 			Key:         key,
 			URL:         s.buildURL(key),
-			Size:        int64(len(data)),
+			Size:        size,
 			ContentType: contentType,
 		}
 	}
@@ -201,14 +206,21 @@ func (s *COSStorage) GetInfo(ctx context.Context, key string) (*FileInfo, error)
 		}
 		return nil, err
 	}
-
+	var lastModified time.Time
+	lastModifiedStr := resp.Header.Get("Last-Modified")
+	if lastModifiedStr == "" {
+		lastModified, err = time.Parse(time.RFC1123, lastModifiedStr)
+		if err != nil {
+			return nil, err
+		}
+	}
 	info := &FileInfo{
 		Key:          key,
 		URL:          s.buildURL(key),
 		Size:         resp.ContentLength,
 		ContentType:  resp.Header.Get("Content-Type"),
 		ETag:         resp.Header.Get("ETag"),
-		LastModified: resp.LastModified,
+		LastModified: lastModified,
 	}
 
 	return info, nil
@@ -233,12 +245,13 @@ func (s *COSStorage) List(ctx context.Context, prefix, marker string, limit int)
 
 	var files []*FileInfo
 	for _, obj := range result.Contents {
+		lastModified, _ := time.Parse(time.RFC1123, obj.LastModified)
 		files = append(files, &FileInfo{
 			Key:          obj.Key,
 			URL:          s.buildURL(obj.Key),
 			Size:         obj.Size,
 			ETag:         obj.ETag,
-			LastModified: obj.LastModified,
+			LastModified: lastModified,
 		})
 	}
 
