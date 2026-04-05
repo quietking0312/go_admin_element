@@ -9,17 +9,11 @@ import (
 	"time"
 
 	"admin_server/component/mlog"
+	"admin_server/internal/constants"
 	"admin_server/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
-)
-
-const (
-	// RequestIDHeader 请求ID在HTTP Header中的名称
-	RequestIDHeader = "X-Request-ID"
-	// RequestIDContextKey 请求ID在Gin Context中的键名
-	RequestIDContextKey = "request_id"
 )
 
 // RequestID 为每个请求生成/提取唯一请求ID的中间件
@@ -31,14 +25,14 @@ func RequestID() gin.HandlerFunc {
 		raw := c.Request.URL.RawQuery
 
 		// 1. 获取或生成请求ID
-		requestID := c.GetHeader(RequestIDHeader)
+		requestID := c.GetHeader(constants.HeaderRequestID)
 		if requestID == "" {
 			requestID = generateRequestID()
 		}
 
 		// 2. 将请求ID设置到响应头和Context中
-		c.Writer.Header().Set(RequestIDHeader, requestID)
-		c.Set(RequestIDContextKey, requestID)
+		c.Writer.Header().Set(constants.HeaderRequestID, requestID)
+		c.Set(constants.ContextKeyRequestID.String(), requestID)
 
 		// 2.1 将 request_id 注入到标准 context
 		c.Request = c.Request.WithContext(utils.WithRequestID(c.Request.Context(), requestID))
@@ -98,7 +92,7 @@ func generateRequestID() string {
 
 // GetRequestID 从Gin Context中获取请求ID
 func GetRequestID(c *gin.Context) string {
-	if v, exists := c.Get(RequestIDContextKey); exists {
+	if v, exists := c.Get(constants.ContextKeyRequestID.String()); exists {
 		if s, ok := v.(string); ok {
 			return s
 		}

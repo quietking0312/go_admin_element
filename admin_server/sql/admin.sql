@@ -134,6 +134,16 @@ CREATE TABLE IF NOT EXISTS `operation_log` (
 -- 重新启用外键检查
 SET FOREIGN_KEY_CHECKS = 1;
 
+-- 修复操作日志表字符集（如果已存在的表字符集不正确）
+ALTER TABLE IF EXISTS `operation_log` 
+    CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- 修复 TEXT 字段字符集（MariaDB/MySQL 某些版本需要单独设置）
+ALTER TABLE IF EXISTS `operation_log` 
+    MODIFY `request_params` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '请求参数',
+    MODIFY `response_data` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '响应数据',
+    MODIFY `error_msg` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '错误信息';
+
 -- =====================================================
 -- 初始化数据 (使用 INSERT IGNORE 避免重复插入报错)
 -- =====================================================
@@ -156,7 +166,8 @@ INSERT IGNORE INTO `menu` (`id`, `parent_id`, `menu_name`, `menu_code`, `path`, 
 (2, 1, '用户管理', 'system:user', '/system/user', 'views/system/user/index', 'User', 2, 'user:list', 1),
 (3, 1, '角色管理', 'system:role', '/system/role', 'views/system/role/index', 'UserFilled', 2, 'role:list', 2),
 (4, 1, '菜单管理', 'system:menu', '/system/menu', 'views/system/menu/index', 'Menu', 2, 'menu:list', 3),
-(6, 5, '操作日志', 'log:operation', '/log/operation', 'views/log/operation/index', 'DocumentChecked', 2, 'log:operation:list', 1);
+(6, 5, '操作日志', 'log:operation', '/log/operation', 'views/log/operation/index', 'DocumentChecked', 2, 'log:operation:list', 1),
+(7, 6, '删除日志', 'log:operation:delete', NULL, NULL, NULL, 3, 'log:delete', 1);
 
 -- 初始化超级管理员用户 (密码: admin123)
 -- 密码使用 bcrypt 加密: $2a$10$rSqgwcqvgbvN.nqVSkWoJu23UhobV7MQeKYZ4x7uanPKOiwcCtO46
@@ -170,6 +181,13 @@ ON DUPLICATE KEY UPDATE
 -- 为超级管理员分配所有菜单权限 (忽略重复)
 INSERT IGNORE INTO `role_menu` (`role_id`, `menu_id`)
 SELECT 1, id FROM menu WHERE deleted_at IS NULL;
+
+-- 为普通管理员分配日志管理权限（包括删除按钮）
+-- 日志管理模块菜单
+INSERT IGNORE INTO `role_menu` (`role_id`, `menu_id`) VALUES
+(2, 5),  -- 日志管理目录
+(2, 6),  -- 操作日志菜单
+(2, 7);  -- 删除日志按钮权限
 
 -- =====================================================
 -- 完成

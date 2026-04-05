@@ -426,18 +426,6 @@ onMounted(() => {
     margin-bottom: 20px;
   }
 
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .pagination-container {
-    margin-top: 20px;
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .preview-content {
     padding: 20px;
     border: 1px solid #dcdfe6;

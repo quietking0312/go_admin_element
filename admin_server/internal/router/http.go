@@ -6,45 +6,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// NewGinEngine 创建并返回一个新的 Gin Engine 实例
-func NewGinEngine() *gin.Engine {
-	// 创建默认的 Gin 引擎（包含 Logger 和 Recovery 中间件）
-	router := gin.Default()
-	return router
-}
-
-// NewGinEngineWithMode 根据指定模式创建 Gin Engine
-// mode: debug, release, test
-func NewGinEngineWithMode(mode string) *gin.Engine {
-	gin.SetMode(mode)
-	router := gin.New()
-	return router
-}
-
-// NewGinEngineWithMiddleware 创建带有自定义中间件的 Gin Engine
-func NewGinEngineWithMiddleware(middleware ...gin.HandlerFunc) *gin.Engine {
-	router := gin.New()
-
-	// 添加 Recovery 中间件（防止 panic）
-	router.Use(gin.Recovery())
-
-	// 添加自定义中间件
-	if len(middleware) > 0 {
-		router.Use(middleware...)
-	}
-
-	return router
-}
-
 // SetupRouter 配置并返回完整的路由
 func SetupRouter() *gin.Engine {
-	r := NewGinEngine()
-
+	r := gin.New()
 	// 注册全局中间件
 	registerMiddleware(r)
 
 	// 注册基础路由
 	registerBaseRoutes(r)
+
+	// 注册 pprof 性能分析路由（仅在 debug 模式下启用）
+	if PprofEnabled() {
+		RegisterPprofRoutes(r)
+	}
 
 	// 注册 v1 版本 API 路由
 	RegisterV1Routes(r)
@@ -54,7 +28,9 @@ func SetupRouter() *gin.Engine {
 
 // registerMiddleware 注册全局中间件
 func registerMiddleware(r *gin.Engine) {
-	// 请求ID中间件（需要放在最前面，确保后续中间件都能使用 request_id）
+	// Recovery 中间件（必须放在最前面，捕获所有 panic）
+	r.Use(middleware.Recovery())
+	// 请求ID中间件（需要放在 Recovery 之后，确保后续中间件都能使用 request_id）
 	r.Use(middleware.RequestID())
 	// 跨域中间件
 	r.Use(middleware.CORS())

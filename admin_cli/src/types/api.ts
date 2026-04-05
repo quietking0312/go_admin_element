@@ -1,6 +1,19 @@
 // Auto-generated TypeScript types from protobuf
 
-// Generated at: 2026-04-04 23:51:43.191308
+// Generated at: 2026-04-05 19:40:56.131471
+
+export enum ResponseCode {
+  CODE_SUCCESS = 0,
+  CODE_ERROR = 1,
+  CODE_INVALID_PARAM = 400,
+  CODE_UNAUTHORIZED = 401,
+  CODE_FORBIDDEN = 403,
+  CODE_NOT_FOUND = 404,
+  CODE_INTERNAL_ERROR = 500,
+  CODE_USER_EXISTS = 1001,
+  CODE_ROLE_EXISTS = 1002,
+  CODE_MENU_EXISTS = 1003,
+}
 
 export interface CommonResponse {
   code?: number;

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"admin_server/internal/handler/pb"
 	"admin_server/internal/models/model"
 	"admin_server/internal/models/repo"
 	"admin_server/internal/utils"
@@ -24,42 +25,21 @@ func NewRoleService() *RoleService {
 	}
 }
 
-// CreateRoleRequest 创建角色请求
-type CreateRoleRequest struct {
-	RoleName    string   `json:"role_name" binding:"required,max=50"`
-	RoleCode    string   `json:"role_code" binding:"required,max=50"`
-	Description string   `json:"description"`
-	Status      int32    `json:"status"`
-	SortOrder   int32    `json:"sort_order"`
-	MenuIds     []uint64 `json:"menu_ids"`
-}
-
-// UpdateRoleRequest 更新角色请求
-type UpdateRoleRequest struct {
-	Id          uint64   `json:"id" binding:"required"`
-	RoleName    string   `json:"role_name" binding:"required,max=50"`
-	RoleCode    string   `json:"role_code" binding:"required,max=50"`
-	Description string   `json:"description"`
-	Status      int32    `json:"status"`
-	SortOrder   int32    `json:"sort_order"`
-	MenuIds     []uint64 `json:"menu_ids"`
-}
-
 // Create 创建角色
-func (s *RoleService) Create(ctx context.Context, req *CreateRoleRequest) (*model.Role, error) {
+func (s *RoleService) Create(ctx context.Context, req *pb.CreateRoleRequest) (*model.Role, error) {
 	// 检查角色编码是否已存在
-	if _, err := s.roleRepo.GetByCode(ctx, req.RoleCode); err == nil {
-		utils.WarnContext(ctx, "role code already exists", zap.String("role_code", req.RoleCode))
+	if _, err := s.roleRepo.GetByCode(ctx, req.GetRoleCode()); err == nil {
+		utils.WarnContext(ctx, "role code already exists", zap.String("role_code", req.GetRoleCode()))
 		return nil, fmt.Errorf("role code already exists")
 	}
 
 	role := &model.Role{
-		RoleName:  req.RoleName,
-		RoleCode:  req.RoleCode,
-		Status:    int8(req.Status),
-		SortOrder: int(req.SortOrder),
+		RoleName:  req.GetRoleName(),
+		RoleCode:  req.GetRoleCode(),
+		Status:    int8(req.GetStatus()),
+		SortOrder: int(req.GetSortOrder()),
 	}
-	if req.Description != "" {
+	if req.GetDescription() != "" {
 		role.Description = &req.Description
 	}
 
@@ -72,8 +52,8 @@ func (s *RoleService) Create(ctx context.Context, req *CreateRoleRequest) (*mode
 	}
 
 	// 分配菜单权限
-	if len(req.MenuIds) > 0 {
-		if err := s.roleRepo.AssignMenus(ctx, role.Id, req.MenuIds); err != nil {
+	if len(req.GetMenuIds()) > 0 {
+		if err := s.roleRepo.AssignMenus(ctx, role.Id, req.GetMenuIds()); err != nil {
 			utils.ErrorContext(ctx, "assign menus failed", zap.Uint64("role_id", role.Id), zap.Error(err))
 			return nil, err
 		}
@@ -89,18 +69,18 @@ func (s *RoleService) GetByID(ctx context.Context, id uint64) (*model.Role, erro
 }
 
 // Update 更新角色
-func (s *RoleService) Update(ctx context.Context, req *UpdateRoleRequest) error {
-	role, err := s.roleRepo.GetByID(ctx, req.Id)
+func (s *RoleService) Update(ctx context.Context, req *pb.UpdateRoleRequest) error {
+	role, err := s.roleRepo.GetByID(ctx, req.GetId())
 	if err != nil {
-		utils.WarnContext(ctx, "get role for update failed", zap.Uint64("id", req.Id), zap.Error(err))
+		utils.WarnContext(ctx, "get role for update failed", zap.Uint64("id", req.GetId()), zap.Error(err))
 		return err
 	}
 
-	role.RoleName = req.RoleName
-	role.RoleCode = req.RoleCode
-	role.Status = int8(req.Status)
-	role.SortOrder = int(req.SortOrder)
-	if req.Description != "" {
+	role.RoleName = req.GetRoleName()
+	role.RoleCode = req.GetRoleCode()
+	role.Status = int8(req.GetStatus())
+	role.SortOrder = int(req.GetSortOrder())
+	if req.GetDescription() != "" {
 		role.Description = &req.Description
 	}
 
@@ -110,7 +90,7 @@ func (s *RoleService) Update(ctx context.Context, req *UpdateRoleRequest) error 
 
 	// 更新菜单权限
 	if req.MenuIds != nil {
-		if err := s.roleRepo.AssignMenus(ctx, role.Id, req.MenuIds); err != nil {
+		if err := s.roleRepo.AssignMenus(ctx, role.Id, req.GetMenuIds()); err != nil {
 			utils.ErrorContext(ctx, "assign menus failed", zap.Uint64("role_id", role.Id), zap.Error(err))
 			return err
 		}

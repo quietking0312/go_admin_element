@@ -64,6 +64,19 @@ export const constantRoutes: RouteRecordRaw[] = [
       },
     ],
   },
+  // 图表 Demo 页面
+  {
+    path: '/demo/chart',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'ChartDemo',
+        component: () => import('@/views/demo/chart.vue'),
+        meta: { title: '图表 Demo', icon: 'TrendCharts' },
+      },
+    ],
+  },
   // 404 页面
   {
     path: '/:pathMatch(.*)*',

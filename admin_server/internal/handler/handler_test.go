@@ -1,14 +1,15 @@
 package handler_test
 
 import (
+	"admin_server/internal/utils"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"admin_server/internal/component"
 	"admin_server/internal/middleware"
 	"admin_server/internal/models/model"
 	"admin_server/internal/models/repo"
@@ -42,7 +43,7 @@ func TestAuthLogin(t *testing.T) {
 	// 先创建一个测试用户
 	hashed, _ := bcrypt.GenerateFromPassword([]byte("admin123"), bcrypt.DefaultCost)
 	userRepo := repo.NewUserRepo()
-	_ = userRepo.Create(&model.User{
+	_ = userRepo.Create(context.Background(), &model.User{
 		Username: "admin",
 		Password: string(hashed),
 		Status:   1,
@@ -108,7 +109,7 @@ func TestAuthProtectedRoutes(t *testing.T) {
 	})
 
 	t.Run("有效 token 可访问受保护接口", func(t *testing.T) {
-		token, _, err := component.GenerateToken(1, "admin", 1, []string{"admin"})
+		token, _, err := utils.GenerateToken(1, "admin", 1, []string{"admin"}, []string{"*"})
 		assert.NoError(t, err)
 
 		w := httptest.NewRecorder()
@@ -123,7 +124,7 @@ func TestAuthProtectedRoutes(t *testing.T) {
 
 func TestUserCRUD(t *testing.T) {
 	r := setupTestServer()
-	token, _, _ := component.GenerateToken(1, "admin", 1, []string{"admin"})
+	token, _, _ := utils.GenerateToken(1, "admin", 1, []string{"admin"}, []string{"*"})
 
 	t.Run("创建用户", func(t *testing.T) {
 		body := map[string]interface{}{
@@ -224,7 +225,7 @@ func TestUserCRUD(t *testing.T) {
 
 func TestRoleCRUD(t *testing.T) {
 	r := setupTestServer()
-	token, _, _ := component.GenerateToken(1, "admin", 1, []string{"admin"})
+	token, _, _ := utils.GenerateToken(1, "admin", 1, []string{"admin"}, []string{"*"})
 
 	t.Run("创建角色", func(t *testing.T) {
 		body := map[string]interface{}{
@@ -274,7 +275,7 @@ func TestRoleCRUD(t *testing.T) {
 
 func TestMenuCRUD(t *testing.T) {
 	r := setupTestServer()
-	token, _, _ := component.GenerateToken(1, "admin", 1, []string{"admin"})
+	token, _, _ := utils.GenerateToken(1, "admin", 1, []string{"admin"}, []string{"*"})
 
 	t.Run("创建菜单", func(t *testing.T) {
 		body := map[string]interface{}{

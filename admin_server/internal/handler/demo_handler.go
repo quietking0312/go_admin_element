@@ -114,12 +114,14 @@ func (h *DemoHandler) List(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":     0,
-		"message":  "success",
-		"data":     list,
-		"total":    total,
-		"page":     page,
-		"pageSize": pageSize,
+		"code":    0,
+		"message": "success",
+		"data": gin.H{
+			"list":     list,
+			"total":    total,
+			"page":     page,
+			"pageSize": pageSize,
+		},
 	})
 }
 
@@ -142,8 +144,8 @@ func (h *DemoHandler) Upload(c *gin.Context) {
 	// 验证文件类型
 	ext := filepath.Ext(file.Filename)
 	allowedExts := map[string]bool{
-		".jpg": true, ".jpeg": true, ".png": true, 
-		".gif": true, ".pdf": true, 
+		".jpg": true, ".jpeg": true, ".png": true,
+		".gif": true, ".pdf": true,
 		".doc": true, ".docx": true,
 		".xls": true, ".xlsx": true,
 		".mp4": true, ".avi": true,

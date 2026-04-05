@@ -69,6 +69,7 @@ export interface Menu {
   created_at: string
   updated_at: string
   children?: Menu[]
+  disabled?: boolean // 前端使用的禁用标记（不在数据库中）
 }
 
 // 登录请求

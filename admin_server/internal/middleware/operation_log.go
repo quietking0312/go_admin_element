@@ -89,11 +89,11 @@ func recordOperationLog(c *gin.Context, requestBody []byte, responseBody string,
 	// 解析模块和操作
 	module, action := parseModuleAndAction(c.Request.URL.Path, c.Request.Method)
 
-	// 获取请求参数（脱敏处理）
-	requestParams := maskSensitiveData(string(requestBody))
+	// 获取请求参数（脱敏处理 + 清理特殊字符）
+	requestParams := sanitizeString(maskSensitiveData(string(requestBody)))
 
-	// 限制响应数据长度
-	responseData := truncateString(responseBody, 2000)
+	// 限制响应数据长度 + 清理特殊字符
+	responseData := sanitizeString(truncateString(responseBody, 2000))
 
 	// 判断状态（根据 HTTP 状态码和业务码）
 	status := int8(1) // 默认成功
@@ -139,7 +139,32 @@ func recordOperationLog(c *gin.Context, requestBody []byte, responseBody string,
 	})
 
 	if err != nil {
-		utils.ErrorContext(c.Request.Context(), "record operation log failed", zap.Error(err))
+		// 尝试记录简化版日志（不包含可能出问题的 response_data）
+		_, err2 := logService.Create(ctx, &service.CreateOperationLogRequest{
+			UserId:        userId,
+			Username:      username,
+			Module:        module,
+			Action:        action,
+			Description:   generateDescription(module, action),
+			RequestMethod: c.Request.Method,
+			RequestUrl:    c.Request.URL.Path,
+			RequestParams: "",
+			ResponseData:  "",
+			Ip:            c.ClientIP(),
+			IpLocation:    "",
+			UserAgent:     "",
+			ExecuteTime:   int(executeTime),
+			Status:        status,
+			ErrorMsg:      "日志记录失败: " + truncateString(err.Error(), 200),
+		})
+		if err2 != nil {
+			utils.ErrorContext(c.Request.Context(), "record operation log failed",
+				zap.Error(err),
+				zap.Error(err2))
+		} else {
+			utils.WarnContext(c.Request.Context(), "record operation log with fallback",
+				zap.Error(err))
+		}
 	}
 }
 
@@ -286,10 +311,36 @@ func maskSensitiveData(data string) string {
 	return string(maskedData)
 }
 
-// truncateString 截断字符串
+// truncateString 截断字符串（按字符数，避免截断 UTF-8 字符）
 func truncateString(s string, maxLen int) string {
-	if len(s) <= maxLen {
+	// 将字符串转换为 rune 切片以正确处理 UTF-8 字符
+	runes := []rune(s)
+	if len(runes) <= maxLen {
 		return s
 	}
-	return s[:maxLen] + "... [truncated]"
+	return string(runes[:maxLen]) + "... [truncated]"
+}
+
+// sanitizeString 清理字符串，移除可能导致 MySQL 编码错误的字符
+func sanitizeString(s string) string {
+	// 替换可能的问题字符
+	// 1. 替换 null 字符
+	// 2. 替换 MySQL 不支持的 UTF-8 字符（如某些 Emoji 的变体）
+	var result []rune
+	for _, r := range s {
+		// 跳过 null 字符和控制字符（除了常见的换行、制表符）
+		if r == 0 {
+			continue
+		}
+		// 跳过 MySQL utf8mb4 不支持的字符（超出 U+10FFFF 的字符）
+		if r > 0x10FFFF {
+			continue
+		}
+		// 跳过替代字符区域（surrogates）U+D800-U+DFFF
+		if r >= 0xD800 && r <= 0xDFFF {
+			continue
+		}
+		result = append(result, r)
+	}
+	return string(result)
 }

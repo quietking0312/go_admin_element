@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"admin_server/internal/handler/pb"
 	"admin_server/internal/service"
 	"admin_server/internal/utils"
 	"net/http"
@@ -23,22 +24,26 @@ func NewMenuHandler() *MenuHandler {
 
 // Create 创建菜单
 func (h *MenuHandler) Create(c *gin.Context) {
-	var req service.CreateMenuRequest
+	var req pb.CreateMenuRequest
 	if !utils.MustBindJSON(c, &req) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
+			"message": "请求参数错误",
+		})
 		return
 	}
 
 	menu, err := h.service.Create(c.Request.Context(), &req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "创建成功",
 		"data":    menu,
 	})
@@ -48,20 +53,24 @@ func (h *MenuHandler) Create(c *gin.Context) {
 func (h *MenuHandler) GetByID(c *gin.Context) {
 	id, ok := utils.MustParamUint64(c, "id")
 	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
+			"message": "菜单ID参数错误",
+		})
 		return
 	}
 
 	menu, err := h.service.GetByID(c.Request.Context(), id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
-			"code":    404,
+			"code":    pb.ResponseCode_CODE_NOT_FOUND,
 			"message": "菜单不存在",
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "获取成功",
 		"data":    menu,
 	})
@@ -71,25 +80,33 @@ func (h *MenuHandler) GetByID(c *gin.Context) {
 func (h *MenuHandler) Update(c *gin.Context) {
 	id, ok := utils.MustParamUint64(c, "id")
 	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
+			"message": "菜单ID参数错误",
+		})
 		return
 	}
 
-	var req service.UpdateMenuRequest
+	var req pb.UpdateMenuRequest
 	if !utils.MustBindJSON(c, &req) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
+			"message": "请求参数错误",
+		})
 		return
 	}
 	req.Id = id
 
 	if err := h.service.Update(c.Request.Context(), &req); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "更新成功",
 	})
 }
@@ -98,19 +115,23 @@ func (h *MenuHandler) Update(c *gin.Context) {
 func (h *MenuHandler) Delete(c *gin.Context) {
 	id, ok := utils.MustParamUint64(c, "id")
 	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
+			"message": "菜单ID参数错误",
+		})
 		return
 	}
 
 	if err := h.service.Delete(c.Request.Context(), id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "删除成功",
 	})
 }
@@ -143,14 +164,14 @@ func (h *MenuHandler) List(c *gin.Context) {
 	menus, err := h.service.List(c.Request.Context(), mt, st)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "获取成功",
 		"data":    menus,
 	})
@@ -161,14 +182,14 @@ func (h *MenuHandler) GetTree(c *gin.Context) {
 	menus, err := h.service.GetTree(c.Request.Context())
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "获取成功",
 		"data":    menus,
 	})
@@ -182,14 +203,14 @@ func (h *MenuHandler) GetUserMenus(c *gin.Context) {
 	menus, err := h.service.GetUserMenuTree(c.Request.Context(), roleID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "获取成功",
 		"data":    menus,
 	})
@@ -203,14 +224,14 @@ func (h *MenuHandler) GetUserPermissions(c *gin.Context) {
 	permissions, err := h.service.GetUserPermissions(c.Request.Context(), roleID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "获取成功",
 		"data":    permissions,
 	})
@@ -220,7 +241,7 @@ func (h *MenuHandler) GetUserPermissions(c *gin.Context) {
 func (h *MenuHandler) GetMenuTypes(c *gin.Context) {
 	types := h.service.GetMenuTypes()
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "获取成功",
 		"data":    types,
 	})
@@ -232,6 +253,10 @@ func (h *MenuHandler) CheckPermission(c *gin.Context) {
 		Permission string `json:"permission" binding:"required"`
 	}
 	if !utils.MustBindJSON(c, &req) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
+			"message": "权限参数错误",
+		})
 		return
 	}
 
@@ -241,14 +266,14 @@ func (h *MenuHandler) CheckPermission(c *gin.Context) {
 	has, err := h.service.CheckPermission(c.Request.Context(), roleID, req.Permission)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
+			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
 			"message": err.Error(),
 		})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
+		"code":    pb.ResponseCode_CODE_SUCCESS,
 		"message": "检查成功",
 		"data": gin.H{
 			"has_permission": has,

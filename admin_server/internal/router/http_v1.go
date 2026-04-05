@@ -1,6 +1,7 @@
 package router
 
 import (
+	"admin_server/internal/constants"
 	"admin_server/internal/handler"
 	"admin_server/internal/middleware"
 
@@ -131,8 +132,8 @@ func registerOperationLogRoutes(r *gin.RouterGroup, h *handler.OperationLogHandl
 		log.GET("/list", h.List)
 		log.GET("/options", h.GetFilterOptions)
 		log.GET("/:id", h.GetByID)
-		log.DELETE("/:id", h.Delete)
-		log.DELETE("/batch", h.DeleteBatch)
-		log.DELETE("/clear", h.Clear)
+		log.DELETE("/:id", middleware.RequirePermission(constants.PermLogDelete), h.Delete)
+		log.DELETE("/batch", middleware.RequirePermission(constants.PermLogDelete), h.DeleteBatch)
+		log.DELETE("/clear", middleware.RequirePermission(constants.PermLogClear), h.Clear)
 	}
 }

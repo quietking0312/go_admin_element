@@ -1,10 +1,10 @@
 package middleware
 
 import (
+	"admin_server/internal/utils"
 	"net/http"
 	"strings"
 
-	"admin_server/internal/component"
 	"github.com/gin-gonic/gin"
 )
 
@@ -36,10 +36,10 @@ func JWTAuth() gin.HandlerFunc {
 		tokenString := parts[1]
 
 		// 解析并验证 token
-		claims, err := component.ParseToken(tokenString)
+		claims, err := utils.ParseToken(tokenString)
 		if err != nil {
 			message := "认证失败"
-			if err == component.ErrTokenExpired {
+			if err == utils.ErrTokenExpired {
 				message = "token 已过期"
 			}
 			c.JSON(http.StatusUnauthorized, gin.H{
@@ -55,6 +55,7 @@ func JWTAuth() gin.HandlerFunc {
 		c.Set("username", claims.Username)
 		c.Set("roleID", claims.RoleID)
 		c.Set("roles", claims.Roles)
+		c.Set("permissions", claims.Permissions)
 		c.Set("claims", claims)
 
 		c.Next()
@@ -110,12 +111,12 @@ func GetRoles(c *gin.Context) []string {
 }
 
 // GetClaims 从上下文中获取所有 Claims
-func GetClaims(c *gin.Context) *component.CustomClaims {
+func GetClaims(c *gin.Context) *utils.CustomClaims {
 	claims, exists := c.Get("claims")
 	if !exists {
 		return nil
 	}
-	if c, ok := claims.(*component.CustomClaims); ok {
+	if c, ok := claims.(*utils.CustomClaims); ok {
 		return c
 	}
 	return nil
@@ -140,6 +141,29 @@ func HasAnyRole(c *gin.Context, roles ...string) bool {
 			if role == userRole {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// GetPermissions 从上下文中获取权限列表
+func GetPermissions(c *gin.Context) []string {
+	permissions, exists := c.Get("permissions")
+	if !exists {
+		return []string{}
+	}
+	if p, ok := permissions.([]string); ok {
+		return p
+	}
+	return []string{}
+}
+
+// HasPermission 检查用户是否有指定权限
+func HasPermission(c *gin.Context, permission string) bool {
+	permissions := GetPermissions(c)
+	for _, p := range permissions {
+		if p == permission || p == "*" || p == "admin" {
+			return true
 		}
 	}
 	return false

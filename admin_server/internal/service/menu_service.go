@@ -1,6 +1,7 @@
 package service
 
 import (
+	"admin_server/internal/handler/pb"
 	"admin_server/internal/models/model"
 	"admin_server/internal/models/repo"
 	"context"
@@ -18,81 +19,44 @@ func NewMenuService() *MenuService {
 	}
 }
 
-// CreateMenuRequest 创建菜单请求
-type CreateMenuRequest struct {
-	ParentId     uint64 `json:"parent_id"`
-	MenuName     string `json:"menu_name" binding:"required,max=50"`
-	MenuCode     string `json:"menu_code"`
-	Path         string `json:"path"`
-	Component    string `json:"component"`
-	Icon         string `json:"icon"`
-	MenuType     int32  `json:"menu_type" binding:"required,oneof=1 2 3"`
-	Permission   string `json:"permission"`
-	SortOrder    int32  `json:"sort_order"`
-	Status       int32  `json:"status"`
-	IsHidden     bool   `json:"is_hidden"`
-	IsExternal   bool   `json:"is_external"`
-	ExternalLink string `json:"external_link"`
-	KeepAlive    bool   `json:"keep_alive"`
-}
-
-// UpdateMenuRequest 更新菜单请求
-type UpdateMenuRequest struct {
-	Id           uint64 `json:"id" binding:"required"`
-	ParentId     uint64 `json:"parent_id"`
-	MenuName     string `json:"menu_name" binding:"required,max=50"`
-	MenuCode     string `json:"menu_code"`
-	Path         string `json:"path"`
-	Component    string `json:"component"`
-	Icon         string `json:"icon"`
-	MenuType     int32  `json:"menu_type" binding:"required,oneof=1 2 3"`
-	Permission   string `json:"permission"`
-	SortOrder    int32  `json:"sort_order"`
-	Status       int32  `json:"status"`
-	IsHidden     bool   `json:"is_hidden"`
-	IsExternal   bool   `json:"is_external"`
-	ExternalLink string `json:"external_link"`
-	KeepAlive    bool   `json:"keep_alive"`
-}
-
 // Create 创建菜单
-func (s *MenuService) Create(ctx context.Context, req *CreateMenuRequest) (*model.Menu, error) {
+func (s *MenuService) Create(ctx context.Context, req *pb.CreateMenuRequest) (*model.Menu, error) {
 	menu := &model.Menu{
-		ParentId:   req.ParentId,
-		MenuName:   req.MenuName,
-		MenuType:   int8(req.MenuType),
-		SortOrder:  int(req.SortOrder),
-		Status:     int8(req.Status),
+		ParentId:   req.GetParentId(),
+		MenuName:   req.GetMenuName(),
+		MenuType:   int8(req.GetMenuType()),
+		SortOrder:  int(req.GetSortOrder()),
+		Status:     int8(req.GetStatus()),
 		IsHidden:   int8(0),
 		IsExternal: int8(0),
 		KeepAlive:  int8(0),
 	}
 	// 可空字段
-	if req.MenuCode != "" {
+	if req.GetMenuCode() != "" {
 		menu.MenuCode = &req.MenuCode
 	}
-	if req.Path != "" {
+	if req.GetPath() != "" {
 		menu.Path = &req.Path
 	}
-	if req.Component != "" {
+	if req.GetComponent() != "" {
 		menu.Component = &req.Component
 	}
-	if req.Icon != "" {
+	if req.GetIcon() != "" {
 		menu.Icon = &req.Icon
 	}
-	if req.Permission != "" {
+	if req.GetPermission() != "" {
 		menu.Permission = &req.Permission
 	}
-	if req.ExternalLink != "" {
+	if req.GetExternalLink() != "" {
 		menu.ExternalLink = &req.ExternalLink
 	}
-	if req.IsHidden {
+	if req.GetIsHidden() {
 		menu.IsHidden = 1
 	}
-	if req.IsExternal {
+	if req.GetIsExternal() {
 		menu.IsExternal = 1
 	}
-	if req.KeepAlive {
+	if req.GetKeepAlive() {
 		menu.KeepAlive = 1
 	}
 
@@ -113,47 +77,47 @@ func (s *MenuService) GetByID(ctx context.Context, id uint64) (*model.Menu, erro
 }
 
 // Update 更新菜单
-func (s *MenuService) Update(ctx context.Context, req *UpdateMenuRequest) error {
-	menu, err := s.menuRepo.GetByID(ctx, req.Id)
+func (s *MenuService) Update(ctx context.Context, req *pb.UpdateMenuRequest) error {
+	menu, err := s.menuRepo.GetByID(ctx, req.GetId())
 	if err != nil {
 		return err
 	}
 
-	menu.ParentId = req.ParentId
-	menu.MenuName = req.MenuName
-	menu.MenuType = int8(req.MenuType)
-	menu.SortOrder = int(req.SortOrder)
-	menu.Status = int8(req.Status)
+	menu.ParentId = req.GetParentId()
+	menu.MenuName = req.GetMenuName()
+	menu.MenuType = int8(req.GetMenuType())
+	menu.SortOrder = int(req.GetSortOrder())
+	menu.Status = int8(req.GetStatus())
 
 	// 可空字段
-	if req.MenuCode != "" {
+	if req.GetMenuCode() != "" {
 		menu.MenuCode = &req.MenuCode
 	}
-	if req.Path != "" {
+	if req.GetPath() != "" {
 		menu.Path = &req.Path
 	}
-	if req.Component != "" {
+	if req.GetComponent() != "" {
 		menu.Component = &req.Component
 	}
-	if req.Icon != "" {
+	if req.GetIcon() != "" {
 		menu.Icon = &req.Icon
 	}
-	if req.Permission != "" {
+	if req.GetPermission() != "" {
 		menu.Permission = &req.Permission
 	}
-	if req.ExternalLink != "" {
+	if req.GetExternalLink() != "" {
 		menu.ExternalLink = &req.ExternalLink
 	}
 	menu.IsHidden = 0
-	if req.IsHidden {
+	if req.GetIsHidden() {
 		menu.IsHidden = 1
 	}
 	menu.IsExternal = 0
-	if req.IsExternal {
+	if req.GetIsExternal() {
 		menu.IsExternal = 1
 	}
 	menu.KeepAlive = 0
-	if req.KeepAlive {
+	if req.GetKeepAlive() {
 		menu.KeepAlive = 1
 	}
 

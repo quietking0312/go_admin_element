@@ -1,11 +1,10 @@
 package middleware
 
 import (
+	"admin_server/internal/utils"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"admin_server/internal/component"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -59,7 +58,7 @@ func TestJWTAuth(t *testing.T) {
 	})
 
 	t.Run("有效的 token 可通过认证", func(t *testing.T) {
-		token, _, err := component.GenerateToken(1, "admin", 1, []string{"admin"})
+		token, _, err := utils.GenerateToken(1, "admin", 1, []string{"admin"}, []string{"user:list"})
 		assert.NoError(t, err)
 
 		router := gin.New()

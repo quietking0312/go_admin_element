@@ -138,6 +138,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { updateUser } from '@/api/user'
 
 const userStore = useUserStore()
 const defaultAvatar = 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png'
@@ -234,10 +235,30 @@ const handleSave = async () => {
     
     saving.value = true
     try {
-      // TODO: 调用 API 保存用户信息
-      // await updateUserProfile(form)
+      // 从 store 获取当前用户ID
+      const userId = userStore.userInfo?.id
+      if (!userId) {
+        ElMessage.error('获取用户信息失败')
+        return
+      }
+      
+      await updateUser(userId, {
+        nickname: form.nickname,
+        email: form.email,
+        phone: form.phone,
+        // gender 和 bio 字段后端模型暂时不支持
+      })
+      
+      // 更新本地 store 中的用户信息
+      if (userStore.userInfo) {
+        userStore.userInfo.nickname = form.nickname
+        userStore.userInfo.email = form.email
+        userStore.userInfo.phone = form.phone
+      }
+      
       ElMessage.success('保存成功')
-    } catch (error) {
+    } catch (error: any) {
+      ElMessage.error(error.response?.data?.message || '保存失败')
       console.error('保存失败:', error)
     } finally {
       saving.value = false

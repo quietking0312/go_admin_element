@@ -1,7 +1,7 @@
 package service
 
 import (
-	"admin_server/internal/component"
+	"admin_server/internal/handler/pb"
 	"admin_server/internal/models/model"
 	"admin_server/internal/models/repo"
 	"admin_server/internal/utils"
@@ -26,62 +26,39 @@ func NewUserService() *UserService {
 	}
 }
 
-// CreateUserRequest 创建用户请求
-type CreateUserRequest struct {
-	Username string `json:"username" binding:"required,min=3,max=50"`
-	Password string `json:"password" binding:"required,min=6,max=100"`
-	Nickname string `json:"nickname"`
-	Email    string `json:"email"`
-	Phone    string `json:"phone"`
-	Avatar   string `json:"avatar"`
-	RoleId   uint64 `json:"role_id"`
-	Status   int32  `json:"status"`
-}
-
-// UpdateUserRequest 更新用户请求
-type UpdateUserRequest struct {
-	Id       uint64 `json:"id" binding:"required"`
-	Nickname string `json:"nickname"`
-	Email    string `json:"email"`
-	Phone    string `json:"phone"`
-	Avatar   string `json:"avatar"`
-	RoleId   uint64 `json:"role_id"`
-	Status   int32  `json:"status"`
-}
-
 // Create 创建用户
-func (s *UserService) Create(ctx context.Context, req *CreateUserRequest) (*model.User, error) {
+func (s *UserService) Create(ctx context.Context, req *pb.CreateUserRequest) (*model.User, error) {
 	// 检查用户名是否已存在
-	if _, err := s.userRepo.GetByUsername(ctx, req.Username); err == nil {
-		utils.WarnContext(ctx, "username already exists", zap.String("username", req.Username))
+	if _, err := s.userRepo.GetByUsername(ctx, req.GetUsername()); err == nil {
+		utils.WarnContext(ctx, "username already exists", zap.String("username", req.GetUsername()))
 		return nil, fmt.Errorf("username already exists")
 	}
 
 	// 加密密码
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.GetPassword()), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, fmt.Errorf("hash password failed: %w", err)
 	}
 
 	user := &model.User{
-		Username: req.Username,
+		Username: req.GetUsername(),
 		Password: string(hashedPassword),
-		Status:   int8(req.Status),
+		Status:   int8(req.GetStatus()),
 	}
 	// 可空字段
-	if req.Nickname != "" {
+	if req.GetNickname() != "" {
 		user.Nickname = &req.Nickname
 	}
-	if req.Email != "" {
+	if req.GetEmail() != "" {
 		user.Email = &req.Email
 	}
-	if req.Phone != "" {
+	if req.GetPhone() != "" {
 		user.Phone = &req.Phone
 	}
-	if req.Avatar != "" {
+	if req.GetAvatar() != "" {
 		user.Avatar = &req.Avatar
 	}
-	if req.RoleId != 0 {
+	if req.GetRoleId() != 0 {
 		user.RoleId = &req.RoleId
 	}
 
@@ -93,7 +70,7 @@ func (s *UserService) Create(ctx context.Context, req *CreateUserRequest) (*mode
 		return nil, err
 	}
 
-	utils.InfoContext(ctx, "user created", zap.Uint64("user_id", user.Id), zap.String("username", req.Username))
+	utils.InfoContext(ctx, "user created", zap.Uint64("user_id", user.Id), zap.String("username", req.GetUsername()))
 	return user, nil
 }
 
@@ -108,36 +85,36 @@ func (s *UserService) GetByID(ctx context.Context, id uint64) (*model.User, erro
 }
 
 // Update 更新用户
-func (s *UserService) Update(ctx context.Context, req *UpdateUserRequest) error {
-	user, err := s.userRepo.GetByID(ctx, req.Id)
+func (s *UserService) Update(ctx context.Context, req *pb.UpdateUserRequest) error {
+	user, err := s.userRepo.GetByID(ctx, req.GetId())
 	if err != nil {
-		utils.WarnContext(ctx, "get user for update failed", zap.Uint64("id", req.Id), zap.Error(err))
+		utils.WarnContext(ctx, "get user for update failed", zap.Uint64("id", req.GetId()), zap.Error(err))
 		return err
 	}
 
-	user.Status = int8(req.Status)
-	if req.Nickname != "" {
+	user.Status = int8(req.GetStatus())
+	if req.GetNickname() != "" {
 		user.Nickname = &req.Nickname
 	}
-	if req.Email != "" {
+	if req.GetEmail() != "" {
 		user.Email = &req.Email
 	}
-	if req.Phone != "" {
+	if req.GetPhone() != "" {
 		user.Phone = &req.Phone
 	}
-	if req.Avatar != "" {
+	if req.GetAvatar() != "" {
 		user.Avatar = &req.Avatar
 	}
-	if req.RoleId != 0 {
+	if req.GetRoleId() != 0 {
 		user.RoleId = &req.RoleId
 	}
 
 	if err := s.userRepo.Update(ctx, user); err != nil {
-		utils.ErrorContext(ctx, "update user failed", zap.Uint64("id", req.Id), zap.Error(err))
+		utils.ErrorContext(ctx, "update user failed", zap.Uint64("id", req.GetId()), zap.Error(err))
 		return err
 	}
 
-	utils.InfoContext(ctx, "user updated", zap.Uint64("id", req.Id))
+	utils.InfoContext(ctx, "user updated", zap.Uint64("id", req.GetId()))
 	return nil
 }
 
@@ -189,36 +166,23 @@ func (s *UserService) ResetPassword(ctx context.Context, userId uint64, newPassw
 	return s.userRepo.UpdatePassword(ctx, userId, string(hashedPassword))
 }
 
-// LoginRequest 登录请求
-type LoginRequest struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
-}
-
-// LoginResponse 登录响应
-type LoginResponse struct {
-	User      *model.User `json:"user"`
-	Token     string      `json:"token"`
-	ExpiresAt int64       `json:"expires_at"`
-}
-
 // Login 用户登录
-func (s *UserService) Login(ctx context.Context, req *LoginRequest, ip string) (*LoginResponse, error) {
-	user, err := s.userRepo.GetByUsername(ctx, req.Username)
+func (s *UserService) Login(ctx context.Context, req *pb.LoginRequest, ip string) (*pb.LoginData, error) {
+	user, err := s.userRepo.GetByUsername(ctx, req.GetUsername())
 	if err != nil {
-		utils.WarnContext(ctx, "login failed: user not found", zap.String("username", req.Username))
+		utils.WarnContext(ctx, "login failed: user not found", zap.String("username", req.GetUsername()))
 		return nil, fmt.Errorf("username or password incorrect")
 	}
 
 	// 检查状态
 	if user.Status != 1 {
-		utils.WarnContext(ctx, "login failed: account disabled", zap.String("username", req.Username), zap.Uint64("user_id", user.Id))
+		utils.WarnContext(ctx, "login failed: account disabled", zap.String("username", req.GetUsername()), zap.Uint64("user_id", user.Id))
 		return nil, fmt.Errorf("account is disabled")
 	}
 
 	// 验证密码
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
-		utils.WarnContext(ctx, "login failed: password incorrect", zap.String("username", req.Username), zap.Uint64("user_id", user.Id))
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.GetPassword())); err != nil {
+		utils.WarnContext(ctx, "login failed: password incorrect", zap.String("username", req.GetUsername()), zap.Uint64("user_id", user.Id))
 		return nil, fmt.Errorf("username or password incorrect")
 	}
 
@@ -237,17 +201,24 @@ func (s *UserService) Login(ctx context.Context, req *LoginRequest, ip string) (
 		}
 	}
 
+	// 获取用户权限列表
+	permissions := []string{}
+	if user.RoleId != nil && *user.RoleId > 0 {
+		if perms, err := s.roleRepo.GetPermissions(ctx, *user.RoleId); err == nil {
+			permissions = perms
+		}
+	}
+
 	// 生成 JWT Token
-	token, expiresAt, err := component.GenerateToken(user.Id, user.Username, roleId, roles)
+	token, expiresAt, err := utils.GenerateToken(user.Id, user.Username, roleId, roles, permissions)
 	if err != nil {
 		utils.ErrorContext(ctx, "generate token failed", zap.Uint64("user_id", user.Id), zap.Error(err))
 		return nil, fmt.Errorf("failed to generate token: %w", err)
 	}
 
-	utils.InfoContext(ctx, "user login success", zap.Uint64("user_id", user.Id), zap.String("username", req.Username), zap.String("ip", ip))
+	utils.InfoContext(ctx, "user login success", zap.Uint64("user_id", user.Id), zap.String("username", req.GetUsername()), zap.String("ip", ip))
 
-	return &LoginResponse{
-		User:      user,
+	return &pb.LoginData{
 		Token:     token,
 		ExpiresAt: expiresAt.Unix(),
 	}, nil

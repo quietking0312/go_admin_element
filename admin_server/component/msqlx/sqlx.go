@@ -100,12 +100,14 @@ func Init(cfg *Config) error {
 // buildDSN 构建 MySQL DSN
 func buildDSN(cfg *Config) string {
 	if cfg.Driver == "mysql" {
-		return fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=%s&parseTime=True&loc=Local",
+		// 使用 utf8mb4 字符集并设置 collation，确保能正确处理 Emoji 和特殊字符
+		return fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=%s&collation=%s_unicode_ci&parseTime=True&loc=Local",
 			cfg.Username,
 			cfg.Password,
 			cfg.Host,
 			cfg.Port,
 			cfg.Database,
+			cfg.Charset,
 			cfg.Charset,
 		)
 	}

@@ -52,6 +52,18 @@ export const usePermissionStore = defineStore('permission', () => {
     children: [],
   }
 
+  // 静态图表 Demo 菜单
+  const staticChartDemoMenu = {
+    id: -2,
+    menu_name: '图表 Demo',
+    menu_code: 'chart-demo',
+    path: '/demo/chart',
+    icon: 'TrendCharts',
+    menu_type: 1,
+    sort_order: 999,
+    children: [],
+  }
+
   // 根据菜单生成路由配置
   const generateAndSetRoutes = (menus: any[]) => {
     // 扁平化处理菜单，生成所有路由
@@ -91,8 +103,8 @@ export const usePermissionStore = defineStore('permission', () => {
     )
     
     // 合并静态菜单和动态菜单
-    // 顺序：仪表盘 -> 动态菜单 -> Demo
-    const allMenus = [staticDashboardMenu, ...filteredMenus, staticDemoMenu]
+    // 顺序：仪表盘 -> 动态菜单 -> Demo -> 图表Demo
+    const allMenus = [staticDashboardMenu, ...filteredMenus, staticDemoMenu, staticChartDemoMenu]
     sidebarMenus.value = flattenMenus(allMenus)
     
     return layoutRoutes

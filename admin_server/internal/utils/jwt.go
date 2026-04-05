@@ -1,4 +1,4 @@
-package component
+package utils
 
 import (
 	"errors"
@@ -18,7 +18,7 @@ const (
 var (
 	// jwtSecret 密钥，应该从配置文件读取
 	jwtSecret = []byte("your-secret-key-change-in-production")
-	
+
 	// ErrInvalidToken token 无效
 	ErrInvalidToken = errors.New("invalid token")
 	// ErrTokenExpired token 已过期
@@ -27,10 +27,11 @@ var (
 
 // CustomClaims 自定义 JWT Claims
 type CustomClaims struct {
-	UserID   uint64   `json:"user_id"`
-	Username string   `json:"username"`
-	RoleID   uint64   `json:"role_id"`
-	Roles    []string `json:"roles"`
+	UserID      uint64   `json:"user_id"`
+	Username    string   `json:"username"`
+	RoleID      uint64   `json:"role_id"`
+	Roles       []string `json:"roles"`
+	Permissions []string `json:"permissions"`
 	jwt.RegisteredClaims
 }
 
@@ -54,16 +55,17 @@ func (j *JWTUtil) SetSecret(secret string) {
 }
 
 // GenerateToken 生成 JWT Token
-func (j *JWTUtil) GenerateToken(userID uint64, username string, roleID uint64, roles []string) (string, time.Time, error) {
+func (j *JWTUtil) GenerateToken(userID uint64, username string, roleID uint64, roles []string, permissions []string) (string, time.Time, error) {
 	// 设置过期时间
 	expiresAt := time.Now().Add(TokenExpireDuration)
-	
+
 	// 创建 Claims
 	claims := CustomClaims{
-		UserID:   userID,
-		Username: username,
-		RoleID:   roleID,
-		Roles:    roles,
+		UserID:      userID,
+		Username:    username,
+		RoleID:      roleID,
+		Roles:       roles,
+		Permissions: permissions,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -72,16 +74,16 @@ func (j *JWTUtil) GenerateToken(userID uint64, username string, roleID uint64, r
 			Subject:   fmt.Sprintf("%d", userID),
 		},
 	}
-	
+
 	// 创建 Token
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	
+
 	// 签名 Token
 	tokenString, err := token.SignedString(j.secret)
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("failed to sign token: %w", err)
 	}
-	
+
 	return tokenString, expiresAt, nil
 }
 
@@ -95,7 +97,7 @@ func (j *JWTUtil) ParseToken(tokenString string) (*CustomClaims, error) {
 		}
 		return j.secret, nil
 	})
-	
+
 	if err != nil {
 		// 处理特定错误
 		if errors.Is(err, jwt.ErrTokenExpired) {
@@ -103,12 +105,12 @@ func (j *JWTUtil) ParseToken(tokenString string) (*CustomClaims, error) {
 		}
 		return nil, ErrInvalidToken
 	}
-	
+
 	// 验证 Token 是否有效
 	if claims, ok := token.Claims.(*CustomClaims); ok && token.Valid {
 		return claims, nil
 	}
-	
+
 	return nil, ErrInvalidToken
 }
 
@@ -119,17 +121,17 @@ func (j *JWTUtil) RefreshToken(tokenString string) (string, time.Time, error) {
 	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
 		return j.secret, nil
 	}, jwt.WithoutClaimsValidation())
-	
+
 	if err != nil {
 		return "", time.Time{}, ErrInvalidToken
 	}
-	
+
 	if !token.Valid {
 		return "", time.Time{}, ErrInvalidToken
 	}
-	
+
 	// 生成新 Token
-	return j.GenerateToken(claims.UserID, claims.Username, claims.RoleID, claims.Roles)
+	return j.GenerateToken(claims.UserID, claims.Username, claims.RoleID, claims.Roles, claims.Permissions)
 }
 
 // ValidateToken 验证 Token 是否有效
@@ -160,8 +162,8 @@ func (j *JWTUtil) GetRoleIDFromToken(tokenString string) (uint64, error) {
 var DefaultJWTUtil = NewJWTUtil(string(jwtSecret))
 
 // GenerateToken 使用默认实例生成 Token
-func GenerateToken(userID uint64, username string, roleID uint64, roles []string) (string, time.Time, error) {
-	return DefaultJWTUtil.GenerateToken(userID, username, roleID, roles)
+func GenerateToken(userID uint64, username string, roleID uint64, roles []string, permissions []string) (string, time.Time, error) {
+	return DefaultJWTUtil.GenerateToken(userID, username, roleID, roles, permissions)
 }
 
 // ParseToken 使用默认实例解析 Token
