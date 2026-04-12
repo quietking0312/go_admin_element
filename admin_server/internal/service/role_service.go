@@ -39,9 +39,7 @@ func (s *RoleService) Create(ctx context.Context, req *pb.CreateRoleRequest) (*m
 		Status:    int8(req.GetStatus()),
 		SortOrder: int(req.GetSortOrder()),
 	}
-	if req.GetDescription() != "" {
-		role.Description = &req.Description
-	}
+	role.Description = req.GetDescription()
 
 	if role.Status == 0 {
 		role.Status = 1 // 默认启用
@@ -80,9 +78,7 @@ func (s *RoleService) Update(ctx context.Context, req *pb.UpdateRoleRequest) err
 	role.RoleCode = req.GetRoleCode()
 	role.Status = int8(req.GetStatus())
 	role.SortOrder = int(req.GetSortOrder())
-	if req.GetDescription() != "" {
-		role.Description = &req.Description
-	}
+	role.Description = req.GetDescription()
 
 	if err := s.roleRepo.Update(ctx, role); err != nil {
 		return err

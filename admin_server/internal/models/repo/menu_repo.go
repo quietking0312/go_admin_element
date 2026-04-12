@@ -159,7 +159,7 @@ func (r *MenuRepo) GetByRoleID(ctx context.Context, roleID uint64) ([]model.Menu
 func (r *MenuRepo) GetPermissionsByRoleID(ctx context.Context, roleID uint64) ([]string, error) {
 	query := `SELECT m.permission FROM menu m 
 			  INNER JOIN role_menu rm ON m.id = rm.menu_id 
-			  WHERE rm.role_id = ? AND m.permission IS NOT NULL AND m.deleted_at IS NULL`
+			  WHERE rm.role_id = ? AND m.permission != '' AND m.deleted_at IS NULL`
 
 	var permissions []string
 	if err := msqlx.Select(&permissions, query, roleID); err != nil {
@@ -171,7 +171,7 @@ func (r *MenuRepo) GetPermissionsByRoleID(ctx context.Context, roleID uint64) ([
 
 // GetAllPermissions 获取所有权限标识
 func (r *MenuRepo) GetAllPermissions(ctx context.Context) ([]string, error) {
-	query := `SELECT permission FROM menu WHERE permission IS NOT NULL AND deleted_at IS NULL`
+	query := `SELECT permission FROM menu WHERE permission != '' AND deleted_at IS NULL`
 
 	var permissions []string
 	if err := msqlx.Select(&permissions, query); err != nil {

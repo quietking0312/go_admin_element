@@ -31,25 +31,13 @@ func (s *MenuService) Create(ctx context.Context, req *pb.CreateMenuRequest) (*m
 		IsExternal: int8(0),
 		KeepAlive:  int8(0),
 	}
-	// 可空字段
-	if req.GetMenuCode() != "" {
-		menu.MenuCode = &req.MenuCode
-	}
-	if req.GetPath() != "" {
-		menu.Path = &req.Path
-	}
-	if req.GetComponent() != "" {
-		menu.Component = &req.Component
-	}
-	if req.GetIcon() != "" {
-		menu.Icon = &req.Icon
-	}
-	if req.GetPermission() != "" {
-		menu.Permission = &req.Permission
-	}
-	if req.GetExternalLink() != "" {
-		menu.ExternalLink = &req.ExternalLink
-	}
+	// 可空字段（字符串类型默认为空字符串）
+	menu.MenuCode = req.GetMenuCode()
+	menu.Path = req.GetPath()
+	menu.Component = req.GetComponent()
+	menu.Icon = req.GetIcon()
+	menu.Permission = req.GetPermission()
+	menu.ExternalLink = req.GetExternalLink()
 	if req.GetIsHidden() {
 		menu.IsHidden = 1
 	}
@@ -89,25 +77,13 @@ func (s *MenuService) Update(ctx context.Context, req *pb.UpdateMenuRequest) err
 	menu.SortOrder = int(req.GetSortOrder())
 	menu.Status = int8(req.GetStatus())
 
-	// 可空字段
-	if req.GetMenuCode() != "" {
-		menu.MenuCode = &req.MenuCode
-	}
-	if req.GetPath() != "" {
-		menu.Path = &req.Path
-	}
-	if req.GetComponent() != "" {
-		menu.Component = &req.Component
-	}
-	if req.GetIcon() != "" {
-		menu.Icon = &req.Icon
-	}
-	if req.GetPermission() != "" {
-		menu.Permission = &req.Permission
-	}
-	if req.GetExternalLink() != "" {
-		menu.ExternalLink = &req.ExternalLink
-	}
+	// 可空字段（字符串类型默认为空字符串）
+	menu.MenuCode = req.GetMenuCode()
+	menu.Path = req.GetPath()
+	menu.Component = req.GetComponent()
+	menu.Icon = req.GetIcon()
+	menu.Permission = req.GetPermission()
+	menu.ExternalLink = req.GetExternalLink()
 	menu.IsHidden = 0
 	if req.GetIsHidden() {
 		menu.IsHidden = 1

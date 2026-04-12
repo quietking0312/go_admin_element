@@ -170,7 +170,7 @@ func (r *RoleRepo) GetMenus(ctx context.Context, roleID uint64) ([]model.Menu, e
 func (r *RoleRepo) GetPermissions(ctx context.Context, roleID uint64) ([]string, error) {
 	query := `SELECT m.permission FROM menu m 
 			  INNER JOIN role_menu rm ON m.id = rm.menu_id 
-			  WHERE rm.role_id = ? AND m.permission IS NOT NULL AND m.deleted_at IS NULL`
+			  WHERE rm.role_id = ? AND m.permission != '' AND m.deleted_at IS NULL`
 
 	var permissions []string
 	if err := msqlx.Select(&permissions, query, roleID); err != nil {

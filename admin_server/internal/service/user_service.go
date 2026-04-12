@@ -45,22 +45,12 @@ func (s *UserService) Create(ctx context.Context, req *pb.CreateUserRequest) (*m
 		Password: string(hashedPassword),
 		Status:   int8(req.GetStatus()),
 	}
-	// 可空字段
-	if req.GetNickname() != "" {
-		user.Nickname = &req.Nickname
-	}
-	if req.GetEmail() != "" {
-		user.Email = &req.Email
-	}
-	if req.GetPhone() != "" {
-		user.Phone = &req.Phone
-	}
-	if req.GetAvatar() != "" {
-		user.Avatar = &req.Avatar
-	}
-	if req.GetRoleId() != 0 {
-		user.RoleId = &req.RoleId
-	}
+	// 可空字段（字符串默认为空字符串，数字默认为0）
+	user.Nickname = req.GetNickname()
+	user.Email = req.GetEmail()
+	user.Phone = req.GetPhone()
+	user.Avatar = req.GetAvatar()
+	user.RoleId = req.GetRoleId()
 
 	if user.Status == 0 {
 		user.Status = 1 // 默认启用
@@ -93,21 +83,11 @@ func (s *UserService) Update(ctx context.Context, req *pb.UpdateUserRequest) err
 	}
 
 	user.Status = int8(req.GetStatus())
-	if req.GetNickname() != "" {
-		user.Nickname = &req.Nickname
-	}
-	if req.GetEmail() != "" {
-		user.Email = &req.Email
-	}
-	if req.GetPhone() != "" {
-		user.Phone = &req.Phone
-	}
-	if req.GetAvatar() != "" {
-		user.Avatar = &req.Avatar
-	}
-	if req.GetRoleId() != 0 {
-		user.RoleId = &req.RoleId
-	}
+	user.Nickname = req.GetNickname()
+	user.Email = req.GetEmail()
+	user.Phone = req.GetPhone()
+	user.Avatar = req.GetAvatar()
+	user.RoleId = req.GetRoleId()
 
 	if err := s.userRepo.Update(ctx, user); err != nil {
 		utils.ErrorContext(ctx, "update user failed", zap.Uint64("id", req.GetId()), zap.Error(err))
@@ -194,17 +174,17 @@ func (s *UserService) Login(ctx context.Context, req *pb.LoginRequest, ip string
 	// 获取用户角色信息
 	roles := []string{}
 	var roleId uint64 = 0
-	if user.RoleId != nil && *user.RoleId > 0 {
-		roleId = *user.RoleId
-		if role, err := s.roleRepo.GetByID(ctx, *user.RoleId); err == nil {
+	if user.RoleId > 0 {
+		roleId = user.RoleId
+		if role, err := s.roleRepo.GetByID(ctx, user.RoleId); err == nil {
 			roles = append(roles, role.RoleCode)
 		}
 	}
 
 	// 获取用户权限列表
 	permissions := []string{}
-	if user.RoleId != nil && *user.RoleId > 0 {
-		if perms, err := s.roleRepo.GetPermissions(ctx, *user.RoleId); err == nil {
+	if user.RoleId > 0 {
+		if perms, err := s.roleRepo.GetPermissions(ctx, user.RoleId); err == nil {
 			permissions = perms
 		}
 	}
@@ -231,11 +211,11 @@ func (s *UserService) GetUserPermissions(ctx context.Context, userId uint64) ([]
 		return nil, err
 	}
 
-	if user.RoleId == nil || *user.RoleId == 0 {
+	if user.RoleId == 0 {
 		return []string{}, nil
 	}
 
-	return s.roleRepo.GetPermissions(ctx, *user.RoleId)
+	return s.roleRepo.GetPermissions(ctx, user.RoleId)
 }
 
 // GetUserInfo 获取当前登录用户信息
@@ -250,9 +230,9 @@ func (s *UserService) GetUserMenus(ctx context.Context, userId uint64) ([]model.
 		return nil, err
 	}
 
-	if user.RoleId == nil || *user.RoleId == 0 {
+	if user.RoleId == 0 {
 		return []model.Menu{}, nil
 	}
 
-	return s.roleRepo.GetMenus(ctx, *user.RoleId)
+	return s.roleRepo.GetMenus(ctx, user.RoleId)
 }

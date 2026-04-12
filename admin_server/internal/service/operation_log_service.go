@@ -40,32 +40,22 @@ type CreateOperationLogRequest struct {
 
 // Create 创建操作日志
 func (s *OperationLogService) Create(ctx context.Context, req *CreateOperationLogRequest) (*model.OperationLog, error) {
-	var userId *uint64
-	if req.UserId > 0 {
-		userId = &req.UserId
-	}
-
-	var executeTime *int
-	if req.ExecuteTime > 0 {
-		executeTime = &req.ExecuteTime
-	}
-
 	log := &model.OperationLog{
-		UserId:        userId,
-		Username:      &req.Username,
-		Module:        &req.Module,
-		Action:        &req.Action,
-		Description:   &req.Description,
-		RequestMethod: &req.RequestMethod,
-		RequestUrl:    &req.RequestUrl,
-		RequestParams: &req.RequestParams,
-		ResponseData:  &req.ResponseData,
-		Ip:            &req.Ip,
-		IpLocation:    &req.IpLocation,
-		UserAgent:     &req.UserAgent,
-		ExecuteTime:   executeTime,
+		UserId:        req.UserId,
+		Username:      req.Username,
+		Module:        req.Module,
+		Action:        req.Action,
+		Description:   req.Description,
+		RequestMethod: req.RequestMethod,
+		RequestUrl:    req.RequestUrl,
+		RequestParams: req.RequestParams,
+		ResponseData:  req.ResponseData,
+		Ip:            req.Ip,
+		IpLocation:    req.IpLocation,
+		UserAgent:     req.UserAgent,
+		ExecuteTime:   req.ExecuteTime,
 		Status:        req.Status,
-		ErrorMsg:      &req.ErrorMsg,
+		ErrorMsg:      req.ErrorMsg,
 	}
 
 	if err := s.logRepo.Create(ctx, log); err != nil {

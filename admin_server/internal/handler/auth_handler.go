@@ -50,8 +50,8 @@ func (h *AuthHandler) GetUserInfo(c *gin.Context) {
 
 	// 获取用户权限
 	permissions := []string{}
-	if user.RoleId != nil && *user.RoleId > 0 {
-		perms, err := h.roleService.GetPermissions(c.Request.Context(), *user.RoleId)
+	if user.RoleId > 0 {
+		perms, err := h.roleService.GetPermissions(c.Request.Context(), user.RoleId)
 		if err == nil {
 			permissions = perms
 		}

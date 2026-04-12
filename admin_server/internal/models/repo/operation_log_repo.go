@@ -160,7 +160,7 @@ func (r *OperationLogRepo) Clear(ctx context.Context) error {
 
 // GetModules 获取所有操作模块列表（用于筛选）
 func (r *OperationLogRepo) GetModules(ctx context.Context) ([]string, error) {
-	query := `SELECT DISTINCT module FROM operation_log WHERE module IS NOT NULL ORDER BY module`
+	query := `SELECT DISTINCT module FROM operation_log WHERE module != '' ORDER BY module`
 
 	var modules []string
 	if err := msqlx.Select(&modules, query); err != nil {
@@ -172,7 +172,7 @@ func (r *OperationLogRepo) GetModules(ctx context.Context) ([]string, error) {
 
 // GetActions 获取所有操作类型列表（用于筛选）
 func (r *OperationLogRepo) GetActions(ctx context.Context) ([]string, error) {
-	query := `SELECT DISTINCT action FROM operation_log WHERE action IS NOT NULL ORDER BY action`
+	query := `SELECT DISTINCT action FROM operation_log WHERE action != '' ORDER BY action`
 
 	var actions []string
 	if err := msqlx.Select(&actions, query); err != nil {
