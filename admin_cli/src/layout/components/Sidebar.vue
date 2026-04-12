@@ -1,8 +1,8 @@
 <template>
   <el-aside :width="isCollapse ? '64px' : '200px'" class="sidebar">
     <div class="logo" v-if="settings.showLogo">
-      <img src="/logo.svg" alt="logo" v-if="!isCollapse" />
-      <span v-else>Admin</span>
+      <!-- <img src="/logo.svg" alt="logo" v-if="!isCollapse" /> -->
+      <span>Admin</span>
     </div>
     <el-scrollbar>
       <el-menu
