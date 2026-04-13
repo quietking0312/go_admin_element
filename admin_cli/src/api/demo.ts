@@ -1,4 +1,5 @@
 import { http } from '@/utils/request'
+import request from '@/utils/request'
 
 // 获取 Demo 列表
 export function getDemoList(params: {
@@ -13,6 +14,17 @@ export function getDemoList(params: {
     page: number
     pageSize: number
   }>('/api/v1/demo/list', { params })
+}
+
+// 导出 Excel
+export function exportDemoExcel(params: {
+  keyword?: string
+  status?: string
+}) {
+  return request.get('/api/v1/demo/export', {
+    params,
+    responseType: 'blob'
+  })
 }
 
 // 上传文件

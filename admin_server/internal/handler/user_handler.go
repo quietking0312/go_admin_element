@@ -25,10 +25,7 @@ func NewUserHandler() *UserHandler {
 func (h *UserHandler) Create(c *gin.Context) {
 	var req pb.CreateUserRequest
 	if !utils.MustBindJSON(c, &req) {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
-			"message": "参数错误",
-		})
+		utils.BadRequest(c, "参数错误")
 		return
 	}
 
@@ -36,111 +33,70 @@ func (h *UserHandler) Create(c *gin.Context) {
 	if err != nil {
 		// 根据错误类型返回不同的状态码
 		if err.Error() == "username already exists" {
-			c.JSON(http.StatusOK, gin.H{
-				"code":    pb.ResponseCode_CODE_USER_EXISTS,
-				"message": "用户名已存在",
-			})
+			utils.JSON(c, http.StatusOK, int(pb.ResponseCode_CODE_USER_EXISTS), "用户名已存在")
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "创建成功",
-		"data":    user,
-	})
+	utils.SuccessWithMessage(c, "创建成功", user)
 }
 
 // GetByID 根据ID获取用户
 func (h *UserHandler) GetByID(c *gin.Context) {
 	id, ok := utils.MustParamUint64(c, "id")
 	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
-			"message": "用户ID参数错误",
-		})
+		utils.BadRequest(c, "用户ID参数错误")
 		return
 	}
 
 	user, err := h.service.GetByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
-			"code":    pb.ResponseCode_CODE_NOT_FOUND,
-			"message": "用户不存在",
-		})
+		utils.NotFound(c, "用户不存在")
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "获取成功",
-		"data":    user,
-	})
+	utils.SuccessWithMessage(c, "获取成功", user)
 }
 
 // Update 更新用户
 func (h *UserHandler) Update(c *gin.Context) {
 	id, ok := utils.MustParamUint64(c, "id")
 	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
-			"message": "用户ID参数错误",
-		})
+		utils.BadRequest(c, "用户ID参数错误")
 		return
 	}
 
 	var req pb.UpdateUserRequest
 	if !utils.MustBindJSON(c, &req) {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
-			"message": "请求参数错误",
-		})
+		utils.BadRequest(c, "请求参数错误")
 		return
 	}
 	req.Id = id
 
 	if err := h.service.Update(c.Request.Context(), &req); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "更新成功",
-	})
+	utils.SuccessWithMessage(c, "更新成功")
 }
 
 // Delete 删除用户
 func (h *UserHandler) Delete(c *gin.Context) {
 	id, ok := utils.MustParamUint64(c, "id")
 	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
-			"message": "用户ID参数错误",
-		})
+		utils.BadRequest(c, "用户ID参数错误")
 		return
 	}
 
 	if err := h.service.Delete(c.Request.Context(), id); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "删除成功",
-	})
+	utils.SuccessWithMessage(c, "删除成功")
 }
 
 // List 获取用户列表
@@ -160,22 +116,15 @@ func (h *UserHandler) List(c *gin.Context) {
 
 	users, total, err := h.service.List(c.Request.Context(), page, pageSize, keyword, nil)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    pb.ResponseCode_CODE_INTERNAL_ERROR,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "获取成功",
-		"data": gin.H{
-			"list":      users,
-			"total":     total,
-			"page":      page,
-			"page_size": pageSize,
-		},
+	utils.SuccessWithMessage(c, "获取成功", gin.H{
+		"list":      users,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
 	})
 }
 
@@ -183,10 +132,7 @@ func (h *UserHandler) List(c *gin.Context) {
 func (h *UserHandler) Login(c *gin.Context) {
 	var req pb.LoginRequest
 	if !utils.MustBindJSON(c, &req) {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
-			"message": "用户名或密码不能为空",
-		})
+		utils.BadRequest(c, "用户名或密码不能为空")
 		return
 	}
 
@@ -195,18 +141,11 @@ func (h *UserHandler) Login(c *gin.Context) {
 	if err != nil {
 		// 登录失败返回 200，但业务码不为 0
 		// 这样前端会进入成功拦截器，正确显示错误消息
-		c.JSON(http.StatusOK, gin.H{
-			"code":    pb.ResponseCode_CODE_UNAUTHORIZED,
-			"message": err.Error(),
-		})
+		utils.JSON(c, http.StatusOK, int(pb.ResponseCode_CODE_UNAUTHORIZED), err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "登录成功",
-		"data":    resp,
-	})
+	utils.SuccessWithMessage(c, "登录成功", resp)
 }
 
 // GetProfile 获取当前用户信息
@@ -216,18 +155,11 @@ func (h *UserHandler) GetProfile(c *gin.Context) {
 
 	user, err := h.service.GetByID(c.Request.Context(), userID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
-			"code":    pb.ResponseCode_CODE_NOT_FOUND,
-			"message": "用户不存在",
-		})
+		utils.NotFound(c, "用户不存在")
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "获取成功",
-		"data":    user,
-	})
+	utils.SuccessWithMessage(c, "获取成功", user)
 }
 
 // UpdatePassword 修改密码
@@ -237,10 +169,7 @@ func (h *UserHandler) UpdatePassword(c *gin.Context) {
 		NewPassword string `json:"new_password" binding:"required,min=6"`
 	}
 	if !utils.MustBindJSON(c, &req) {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_INVALID_PARAM,
-			"message": "密码参数错误",
-		})
+		utils.BadRequest(c, "密码参数错误")
 		return
 	}
 
@@ -248,15 +177,9 @@ func (h *UserHandler) UpdatePassword(c *gin.Context) {
 	userID := uint64(1)
 
 	if err := h.service.UpdatePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    pb.ResponseCode_CODE_ERROR,
-			"message": err.Error(),
-		})
+		utils.JSON(c, http.StatusBadRequest, int(pb.ResponseCode_CODE_ERROR), err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    pb.ResponseCode_CODE_SUCCESS,
-		"message": "密码修改成功",
-	})
+	utils.SuccessWithMessage(c, "密码修改成功")
 }

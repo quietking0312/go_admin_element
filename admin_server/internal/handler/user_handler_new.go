@@ -9,7 +9,6 @@ import (
 	"admin_server/internal/service"
 	"admin_server/internal/utils"
 	"mime/multipart"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -102,18 +101,13 @@ func (h *UserHandler) Create(c *gin.Context) {
 		Status:   req.Status,
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error(),
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "创建成功",
-		"data":    user,
-	})
+	utils.SuccessWithMessage(c, "创建成功", user,
+	)
 }
 
 // GetByID 根据ID获取用户
@@ -125,18 +119,13 @@ func (h *UserHandler) GetByID(c *gin.Context) {
 
 	user, err := h.service.GetByID(c.Request.Context(), req.Id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
-			"code":    404,
-			"message": "用户不存在",
-		})
+		utils.NotFound(c, "用户不存在",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "获取成功",
-		"data":    user,
-	})
+	utils.SuccessWithMessage(c, "获取成功", user,
+	)
 }
 
 // Update 更新用户
@@ -155,17 +144,12 @@ func (h *UserHandler) Update(c *gin.Context) {
 		RoleId:   req.RoleID,
 		Status:   req.Status,
 	}); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error(),
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "更新成功",
-	})
+	utils.SuccessWithMessage(c, "更新成功")
 }
 
 // Delete 删除用户
@@ -176,17 +160,12 @@ func (h *UserHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.service.Delete(c.Request.Context(), req.Id); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error(),
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "删除成功",
-	})
+	utils.SuccessWithMessage(c, "删除成功")
 }
 
 // List 获取用户列表
@@ -206,21 +185,16 @@ func (h *UserHandler) List(c *gin.Context) {
 
 	users, total, err := h.service.List(req.Page, req.PageSize, req.Keyword)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
-			"message": err.Error(),
-		})
+		utils.InternalServerError(c, err.Error(),
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code": 0,
-		"data": gin.H{
-			"list":      users,
-			"total":     total,
-			"page":      req.Page,
-			"page_size": req.PageSize,
-		},
+	utils.Success(c, gin.H{
+		"list":      users,
+		"total":     total,
+		"page":      req.Page,
+		"page_size": req.PageSize,
 	})
 }
 
@@ -237,18 +211,12 @@ func (h *UserHandler) Login(c *gin.Context) {
 		Password: req.Password,
 	}, ip)
 	if err != nil {
-		c.JSON(http.StatusOK, gin.H{
-			"code":    1001,
-			"message": err.Error(),
-		})
+		utils.SuccessWithMessage(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "登录成功",
-		"data":    resp,
-	})
+	utils.SuccessWithMessage(c, "登录成功", resp,
+	)
 }
 
 // GetProfile 获取当前用户信息
@@ -258,18 +226,13 @@ func (h *UserHandler) GetProfile(c *gin.Context) {
 
 	user, err := h.service.GetByID(userID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
-			"code":    404,
-			"message": "用户不存在",
-		})
+		utils.NotFound(c, "用户不存在",
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "获取成功",
-		"data":    user,
-	})
+	utils.SuccessWithMessage(c, "获取成功", user,
+	)
 }
 
 // UpdatePassword 修改密码
@@ -283,17 +246,12 @@ func (h *UserHandler) UpdatePassword(c *gin.Context) {
 	userID := uint64(1)
 
 	if err := h.service.UpdatePassword(userID, req.OldPassword, req.NewPassword); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": err.Error(),
-		})
+		utils.BadRequest(c, err.Error(),
+		)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "密码修改成功",
-	})
+	utils.SuccessWithMessage(c, "密码修改成功")
 }
 
 // UploadAvatar 上传头像示例
@@ -306,10 +264,8 @@ func (h *UserHandler) UploadAvatar(c *gin.Context) {
 	// 打开上传的文件
 	file, err := req.Avatar.Open()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    500,
-			"message": "文件读取失败",
-		})
+		utils.InternalServerError(c, "文件读取失败",
+		)
 		return
 	}
 	defer file.Close()
@@ -317,15 +273,11 @@ func (h *UserHandler) UploadAvatar(c *gin.Context) {
 	// TODO: 处理文件上传，保存到存储服务
 	_ = file
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "上传成功",
-		"data": gin.H{
+	utils.SuccessWithMessage(c, "上传成功", gin.H{
 			"user_id":  req.UserID,
 			"filename": req.Avatar.Filename,
 			"size":     req.Avatar.Size,
-		},
-	})
+		},)
 }
 
 */

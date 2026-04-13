@@ -29,6 +29,9 @@
             <el-button type="success" @click="handleRichEditor" style="margin-right: 10px">
               富文本编辑
             </el-button>
+            <el-button type="warning" @click="handleExport" :loading="exportLoading" style="margin-right: 10px">
+              导出 Excel
+            </el-button>
             <el-button type="primary" @click="handleUpload">文件上传</el-button>
           </div>
         </div>
@@ -173,7 +176,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, UploadInstance } from 'element-plus'
-import { getDemoList, uploadDemoFile, updateDemoItem, deleteDemoItem } from '@/api/demo'
+import { getDemoList, exportDemoExcel, uploadDemoFile, updateDemoItem, deleteDemoItem } from '@/api/demo'
 import RichEditor from '@/components/RichEditor/index.vue'
 
 // 搜索表单
@@ -213,6 +216,9 @@ const uploadForm = reactive({
   description: '',
   file: null as File | null
 })
+
+// 导出加载
+const exportLoading = ref(false)
 
 // 编辑弹窗
 const editVisible = ref(false)
@@ -312,6 +318,47 @@ const handleSaveContent = async () => {
     console.error('保存失败:', error)
   } finally {
     saveLoading.value = false
+  }
+}
+
+// 导出 Excel
+const handleExport = async () => {
+  exportLoading.value = true
+  try {
+    const res = await exportDemoExcel({
+      keyword: searchForm.keyword,
+      status: searchForm.status
+    })
+
+    // 从响应头获取文件名，或使用默认文件名
+    const contentDisposition = res.headers['content-disposition']
+    let filename = 'demo_data.xlsx'
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename=([^;]+)/)
+      if (match) {
+        filename = decodeURIComponent(match[1])
+      }
+    }
+
+    // 创建 Blob 并下载
+    const blob = new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+
+    ElMessage.success('导出成功')
+  } catch (error) {
+    console.error('导出失败:', error)
+    ElMessage.error('导出失败')
+  } finally {
+    exportLoading.value = false
   }
 }
 

@@ -2,11 +2,13 @@ package handler
 
 import (
 	"fmt"
-	"net/http"
 	"path/filepath"
 	"strconv"
 	"time"
 
+	"admin_server/component/mexcel"
+
+	"admin_server/internal/utils"
 	"github.com/gin-gonic/gin"
 )
 
@@ -113,16 +115,13 @@ func (h *DemoHandler) List(c *gin.Context) {
 		list = filtered[start:end]
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "success",
-		"data": gin.H{
-			"list":     list,
-			"total":    total,
-			"page":     page,
-			"pageSize": pageSize,
-		},
-	})
+	utils.SuccessWithMessage(c, "success", gin.H{
+		"list":     list,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	},
+	)
 }
 
 // Upload 文件上传
@@ -134,10 +133,7 @@ func (h *DemoHandler) Upload(c *gin.Context) {
 	// 获取上传的文件
 	file, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "获取文件失败: " + err.Error(),
-		})
+		utils.BadRequest(c, "获取文件失败: "+err.Error())
 		return
 	}
 
@@ -151,19 +147,13 @@ func (h *DemoHandler) Upload(c *gin.Context) {
 		".mp4": true, ".avi": true,
 	}
 	if !allowedExts[ext] {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "不支持的文件类型: " + ext,
-		})
+		utils.BadRequest(c, "不支持的文件类型: "+ext)
 		return
 	}
 
 	// 验证文件大小 (10MB)
 	if file.Size > 10*1024*1024 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "文件大小超过限制 (最大10MB)",
-		})
+		utils.BadRequest(c, "文件大小超过限制 (最大10MB)")
 		return
 	}
 
@@ -179,25 +169,19 @@ func (h *DemoHandler) Upload(c *gin.Context) {
 	}
 	h.files = append(h.files, fileRecord)
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "上传成功",
-		"data": gin.H{
-			"url":  fileRecord.URL,
-			"name": file.Filename,
-			"size": file.Size,
-		},
-	})
+	utils.SuccessWithMessage(c, "上传成功", gin.H{
+		"url":  fileRecord.URL,
+		"name": file.Filename,
+		"size": file.Size,
+	},
+	)
 }
 
 // Update 更新数据
 func (h *DemoHandler) Update(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "ID 格式错误",
-		})
+		utils.BadRequest(c, "ID 格式错误")
 		return
 	}
 
@@ -209,10 +193,7 @@ func (h *DemoHandler) Update(c *gin.Context) {
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "参数错误: " + err.Error(),
-		})
+		utils.BadRequest(c, "参数错误: "+err.Error())
 		return
 	}
 
@@ -230,27 +211,18 @@ func (h *DemoHandler) Update(c *gin.Context) {
 	}
 
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{
-			"code":    404,
-			"message": "数据不存在",
-		})
+		utils.NotFound(c, "数据不存在")
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "更新成功",
-	})
+	utils.SuccessWithMessage(c, "更新成功")
 }
 
 // Delete 删除数据
 func (h *DemoHandler) Delete(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "ID 格式错误",
-		})
+		utils.BadRequest(c, "ID 格式错误")
 		return
 	}
 
@@ -266,26 +238,81 @@ func (h *DemoHandler) Delete(c *gin.Context) {
 	}
 
 	if !found {
-		c.JSON(http.StatusNotFound, gin.H{
-			"code":    404,
-			"message": "数据不存在",
-		})
+		utils.NotFound(c, "数据不存在")
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "删除成功",
-	})
+	utils.SuccessWithMessage(c, "删除成功")
 }
 
 // GetFiles 获取上传的文件列表（扩展接口）
 func (h *DemoHandler) GetFiles(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "success",
-		"data":    h.files,
-	})
+	utils.SuccessWithMessage(c, "success", h.files)
+}
+
+// ExportExcel 导出 Excel
+func (h *DemoHandler) ExportExcel(c *gin.Context) {
+	keyword := c.Query("keyword")
+	status := c.Query("status")
+
+	// 筛选数据（与 List 保持一致的筛选逻辑）
+	filtered := make([]DemoItem, 0)
+	for _, item := range h.items {
+		if keyword != "" {
+			if !(contains(item.Name, keyword) || contains(item.Email, keyword) || contains(item.Phone, keyword)) {
+				continue
+			}
+		}
+		if status != "" {
+			statusInt, _ := strconv.Atoi(status)
+			if item.Status != statusInt {
+				continue
+			}
+		}
+		filtered = append(filtered, item)
+	}
+
+	// 创建 Excel 写入器
+	w := mexcel.NewWriter(mexcel.WithSheetName("Demo数据"))
+	defer w.Close()
+
+	// 写入表头
+	if err := w.WriteHeader("ID", "名称", "邮箱", "电话", "状态", "创建时间"); err != nil {
+		utils.InternalServerError(c, "导出失败: "+err.Error())
+		return
+	}
+
+	// 写入数据行
+	for _, item := range filtered {
+		statusText := "禁用"
+		if item.Status == 1 {
+			statusText = "启用"
+		}
+		if err := w.WriteRow(
+			item.ID,
+			item.Name,
+			item.Email,
+			item.Phone,
+			statusText,
+			item.CreateTime,
+		); err != nil {
+			utils.InternalServerError(c, "导出失败: "+err.Error())
+			return
+		}
+	}
+
+	// 生成文件名
+	filename := fmt.Sprintf("demo_data_%s.xlsx", time.Now().Format("20060102_150405"))
+
+	// 写入响应
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Transfer-Encoding", "binary")
+
+	if err := w.WriteTo(c.Writer); err != nil {
+		utils.InternalServerError(c, "导出失败: "+err.Error())
+		return
+	}
 }
 
 // 字符串包含检查

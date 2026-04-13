@@ -3,7 +3,6 @@ package handler
 import (
 	"admin_server/internal/service"
 	"admin_server/internal/utils"
-	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -42,26 +41,22 @@ func NewOperationLogHandler() *OperationLogHandler {
 func (h *OperationLogHandler) List(c *gin.Context) {
 	var req service.QueryOperationLogRequest
 	if err := c.ShouldBindQuery(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "参数错误: " + err.Error()})
+		utils.BadRequest(c, "参数错误: "+err.Error())
 		return
 	}
 
 	logs, total, err := h.logService.List(c.Request.Context(), &req)
 	if err != nil {
 		utils.ErrorContext(c.Request.Context(), "get operation log list failed", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error()})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "success",
-		"data": gin.H{
-			"list":      logs,
-			"total":     total,
-			"page":      req.Page,
-			"page_size": req.PageSize,
-		},
+	utils.SuccessWithMessage(c, "success", gin.H{
+		"list":      logs,
+		"total":     total,
+		"page":      req.Page,
+		"page_size": req.PageSize,
 	})
 }
 
@@ -77,21 +72,17 @@ func (h *OperationLogHandler) List(c *gin.Context) {
 func (h *OperationLogHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "无效的ID"})
+		utils.BadRequest(c, "无效的ID")
 		return
 	}
 
 	log, err := h.logService.GetByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"code": 404, "message": "日志不存在"})
+		utils.NotFound(c, "日志不存在")
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "success",
-		"data":    log,
-	})
+	utils.SuccessWithMessage(c, "success", log)
 }
 
 // Delete 删除操作日志
@@ -106,20 +97,17 @@ func (h *OperationLogHandler) GetByID(c *gin.Context) {
 func (h *OperationLogHandler) Delete(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "无效的ID"})
+		utils.BadRequest(c, "无效的ID")
 		return
 	}
 
 	if err := h.logService.Delete(c.Request.Context(), id); err != nil {
 		utils.ErrorContext(c.Request.Context(), "delete operation log failed", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error()})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "删除成功",
-	})
+	utils.SuccessWithMessage(c, "删除成功")
 }
 
 // DeleteBatch 批量删除操作日志
@@ -134,20 +122,17 @@ func (h *OperationLogHandler) Delete(c *gin.Context) {
 func (h *OperationLogHandler) DeleteBatch(c *gin.Context) {
 	var req service.DeleteOperationLogRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "参数错误: " + err.Error()})
+		utils.BadRequest(c, "参数错误: "+err.Error())
 		return
 	}
 
 	if err := h.logService.DeleteByIds(c.Request.Context(), &req); err != nil {
 		utils.ErrorContext(c.Request.Context(), "batch delete operation logs failed", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error()})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "批量删除成功",
-	})
+	utils.SuccessWithMessage(c, "批量删除成功")
 }
 
 // Clear 清空操作日志
@@ -161,14 +146,11 @@ func (h *OperationLogHandler) DeleteBatch(c *gin.Context) {
 func (h *OperationLogHandler) Clear(c *gin.Context) {
 	if err := h.logService.Clear(c.Request.Context()); err != nil {
 		utils.ErrorContext(c.Request.Context(), "clear operation logs failed", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error()})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "清空成功",
-	})
+	utils.SuccessWithMessage(c, "清空成功")
 }
 
 // GetFilterOptions 获取筛选选项
@@ -183,13 +165,9 @@ func (h *OperationLogHandler) GetFilterOptions(c *gin.Context) {
 	options, err := h.logService.GetFilterOptions(c.Request.Context())
 	if err != nil {
 		utils.ErrorContext(c.Request.Context(), "get filter options failed", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error()})
+		utils.InternalServerError(c, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code":    0,
-		"message": "success",
-		"data":    options,
-	})
+	utils.SuccessWithMessage(c, "success", options)
 }

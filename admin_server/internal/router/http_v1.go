@@ -118,6 +118,7 @@ func registerDemoRoutes(r *gin.RouterGroup, h *handler.DemoHandler) {
 	demo := r.Group("/demo")
 	{
 		demo.GET("/list", h.List)
+		demo.GET("/export", h.ExportExcel)
 		demo.POST("/upload", h.Upload)
 		demo.GET("/files", h.GetFiles)
 		demo.PUT("/:id", h.Update)
