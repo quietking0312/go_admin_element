@@ -5,7 +5,7 @@ import (
 	"net/http/pprof"
 	"strings"
 
-	"admin_server/internal/constants"
+	"admin_server/internal/define"
 
 	"github.com/gin-gonic/gin"
 )
@@ -72,7 +72,7 @@ func pprofAccessControl() gin.HandlerFunc {
 
 		// 或者检查特殊的访问密钥（通过 Header）
 		// 可以通过环境变量设置密钥
-		accessKey := c.GetHeader(constants.HeaderPprofKey)
+		accessKey := c.GetHeader(define.HeaderPprofKey)
 		if accessKey != "" && accessKey == getPprofAccessKey() {
 			c.Next()
 			return

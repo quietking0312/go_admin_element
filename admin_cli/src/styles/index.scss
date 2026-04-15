@@ -1,9 +1,9 @@
 /**
  * 全局样式入口
- * 
+ *
  * 在 main.ts 中引入：
  * import '@/styles/index.scss'
  */
 
 // 公共样式
-@import './common.scss';
+@use './common.scss';

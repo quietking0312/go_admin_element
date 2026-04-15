@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"admin_server/internal/define"
 	"admin_server/internal/service"
 	"admin_server/internal/utils"
 	"bytes"
@@ -74,13 +75,12 @@ func recordOperationLog(c *gin.Context, requestBody []byte, responseBody string,
 	userId := uint64(0)
 	username := "匿名用户"
 
-	// JWT 中间件设置的是 "userID"
-	if uid, exists := c.Get("userID"); exists {
+	if uid, exists := c.Get(define.ContextKeyUserID); exists {
 		if id, ok := uid.(uint64); ok {
 			userId = id
 		}
 	}
-	if uname, exists := c.Get("username"); exists {
+	if uname, exists := c.Get(define.ContextKeyUsername); exists {
 		if name, ok := uname.(string); ok && name != "" {
 			username = name
 		}

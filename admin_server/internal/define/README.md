@@ -17,7 +17,7 @@ constants/
 ### 1. Context 常量
 
 ```go
-import "admin_server/internal/constants"
+import "admin_server/internal/define"
 
 // 设置值到 Context
 ctx = context.WithValue(ctx, constants.ContextKeyRequestID, "abc123")
@@ -43,7 +43,7 @@ if v := ctx.Value(constants.ContextKeyRequestID); v != nil {
 ### 2. 权限常量
 
 ```go
-import "admin_server/internal/constants"
+import "admin_server/internal/define"
 
 // 使用权限常量
 middleware.RequirePermission(constants.PermLogDelete)
@@ -89,7 +89,7 @@ if constants.IsProtectedPermission(permission) {
 ### 3. HTTP 常量
 
 ```go
-import "admin_server/internal/constants"
+import "admin_server/internal/define"
 
 // 获取 Header
 requestID := c.GetHeader(constants.HeaderRequestID)

@@ -1,4 +1,4 @@
-package constants
+package define
 
 // ContextKey 是 context 键的类型，使用自定义类型避免冲突
 type ContextKey string

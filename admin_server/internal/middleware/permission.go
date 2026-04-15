@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"admin_server/internal/define"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -10,7 +11,7 @@ import (
 func RequirePermission(permission string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 从上下文中获取用户权限列表
-		permissions, exists := c.Get("permissions")
+		permissions, exists := c.Get(define.ContextKeyPermissions)
 		if !exists {
 			c.JSON(http.StatusForbidden, gin.H{
 				"code":    403,
@@ -57,7 +58,7 @@ func RequirePermission(permission string) gin.HandlerFunc {
 func RequireAnyPermission(permissions ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 从上下文中获取用户权限列表
-		userPerms, exists := c.Get("permissions")
+		userPerms, exists := c.Get(define.ContextKeyPermissions)
 		if !exists {
 			c.JSON(http.StatusForbidden, gin.H{
 				"code":    403,
@@ -113,7 +114,7 @@ func RequireAnyPermission(permissions ...string) gin.HandlerFunc {
 func RequireRole(role string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 从上下文中获取用户角色列表
-		roles, exists := c.Get("roles")
+		roles, exists := c.Get(define.ContextKeyRoles)
 		if !exists {
 			c.JSON(http.StatusForbidden, gin.H{
 				"code":    403,

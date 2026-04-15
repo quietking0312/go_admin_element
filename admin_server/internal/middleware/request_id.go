@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"admin_server/component/mlog"
-	"admin_server/internal/constants"
+	"admin_server/internal/define"
 	"admin_server/internal/utils"
 
 	"github.com/gin-gonic/gin"
@@ -25,14 +25,14 @@ func RequestID() gin.HandlerFunc {
 		raw := c.Request.URL.RawQuery
 
 		// 1. 获取或生成请求ID
-		requestID := c.GetHeader(constants.HeaderRequestID)
+		requestID := c.GetHeader(define.HeaderRequestID)
 		if requestID == "" {
 			requestID = generateRequestID()
 		}
 
 		// 2. 将请求ID设置到响应头和Context中
-		c.Writer.Header().Set(constants.HeaderRequestID, requestID)
-		c.Set(constants.ContextKeyRequestID.String(), requestID)
+		c.Writer.Header().Set(define.HeaderRequestID, requestID)
+		c.Set(define.ContextKeyRequestID.String(), requestID)
 
 		// 2.1 将 request_id 注入到标准 context
 		c.Request = c.Request.WithContext(utils.WithRequestID(c.Request.Context(), requestID))
@@ -92,7 +92,7 @@ func generateRequestID() string {
 
 // GetRequestID 从Gin Context中获取请求ID
 func GetRequestID(c *gin.Context) string {
-	if v, exists := c.Get(constants.ContextKeyRequestID.String()); exists {
+	if v, exists := c.Get(define.ContextKeyRequestID.String()); exists {
 		if s, ok := v.(string); ok {
 			return s
 		}

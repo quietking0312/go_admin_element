@@ -3,14 +3,14 @@ package utils
 import (
 	"context"
 
-	"admin_server/internal/constants"
+	"admin_server/internal/define"
 
 	"github.com/gin-gonic/gin"
 )
 
 // WithRequestID 将 request_id 添加到 context
 func WithRequestID(ctx context.Context, requestID string) context.Context {
-	return context.WithValue(ctx, constants.ContextKeyRequestID, requestID)
+	return context.WithValue(ctx, define.ContextKeyRequestID, requestID)
 }
 
 // GetRequestID 从 context 中获取 request_id
@@ -18,7 +18,7 @@ func GetRequestID(ctx context.Context) string {
 	if ctx == nil {
 		return ""
 	}
-	if v := ctx.Value(constants.ContextKeyRequestID); v != nil {
+	if v := ctx.Value(define.ContextKeyRequestID); v != nil {
 		if id, ok := v.(string); ok {
 			return id
 		}
@@ -28,7 +28,7 @@ func GetRequestID(ctx context.Context) string {
 
 // WithGinContext 将 gin.Context 添加到标准 context
 func WithGinContext(ctx context.Context, c *gin.Context) context.Context {
-	return context.WithValue(ctx, constants.ContextKeyGinContext, c)
+	return context.WithValue(ctx, define.ContextKeyGinContext, c)
 }
 
 // GetGinContext 从标准 context 中获取 gin.Context
@@ -36,7 +36,7 @@ func GetGinContext(ctx context.Context) *gin.Context {
 	if ctx == nil {
 		return nil
 	}
-	if v := ctx.Value(constants.ContextKeyGinContext); v != nil {
+	if v := ctx.Value(define.ContextKeyGinContext); v != nil {
 		if c, ok := v.(*gin.Context); ok {
 			return c
 		}
@@ -52,7 +52,7 @@ func NewContextFromGin(c *gin.Context) context.Context {
 
 	// 从 gin context 获取 request_id
 	var requestID string
-	if v, exists := c.Get(constants.ContextKeyRequestID.String()); exists {
+	if v, exists := c.Get(define.ContextKeyRequestID.String()); exists {
 		if id, ok := v.(string); ok {
 			requestID = id
 		}
@@ -75,7 +75,7 @@ func WithRequestParams(ctx context.Context, params interface{}) context.Context 
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return context.WithValue(ctx, constants.ContextKeyRequestParams, params)
+	return context.WithValue(ctx, define.ContextKeyRequestParams, params)
 }
 
 // GetRequestParams 从 context 获取请求参数
@@ -83,7 +83,7 @@ func GetRequestParams(ctx context.Context) interface{} {
 	if ctx == nil {
 		return nil
 	}
-	if v := ctx.Value(constants.ContextKeyRequestParams); v != nil {
+	if v := ctx.Value(define.ContextKeyRequestParams); v != nil {
 		return v
 	}
 	return nil

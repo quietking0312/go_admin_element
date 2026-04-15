@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"admin_server/internal/define"
 	"admin_server/internal/utils"
 	"net/http"
 	"strings"
@@ -51,12 +52,12 @@ func JWTAuth() gin.HandlerFunc {
 		}
 
 		// 将用户信息存储到上下文
-		c.Set("userID", claims.UserID)
-		c.Set("username", claims.Username)
-		c.Set("roleID", claims.RoleID)
-		c.Set("roles", claims.Roles)
-		c.Set("permissions", claims.Permissions)
-		c.Set("claims", claims)
+		c.Set(define.ContextKeyUserID, claims.UserID)
+		c.Set(define.ContextKeyUsername, claims.Username)
+		c.Set(define.ContextKeyRoleID, claims.RoleID)
+		c.Set(define.ContextKeyRoles, claims.Roles)
+		c.Set(define.ContextKeyPermissions, claims.Permissions)
+		c.Set(define.ContextKeyClaims, claims)
 
 		c.Next()
 	}
@@ -64,7 +65,7 @@ func JWTAuth() gin.HandlerFunc {
 
 // GetUserID 从上下文中获取用户ID
 func GetUserID(c *gin.Context) uint64 {
-	userID, exists := c.Get("userID")
+	userID, exists := c.Get(define.ContextKeyUserID)
 	if !exists {
 		return 0
 	}
@@ -76,7 +77,7 @@ func GetUserID(c *gin.Context) uint64 {
 
 // GetUsername 从上下文中获取用户名
 func GetUsername(c *gin.Context) string {
-	username, exists := c.Get("username")
+	username, exists := c.Get(define.ContextKeyUsername)
 	if !exists {
 		return ""
 	}
@@ -88,7 +89,7 @@ func GetUsername(c *gin.Context) string {
 
 // GetRoleID 从上下文中获取角色ID
 func GetRoleID(c *gin.Context) uint64 {
-	roleID, exists := c.Get("roleID")
+	roleID, exists := c.Get(define.ContextKeyRoleID)
 	if !exists {
 		return 0
 	}
@@ -100,7 +101,7 @@ func GetRoleID(c *gin.Context) uint64 {
 
 // GetRoles 从上下文中获取角色列表
 func GetRoles(c *gin.Context) []string {
-	roles, exists := c.Get("roles")
+	roles, exists := c.Get(define.ContextKeyRoles)
 	if !exists {
 		return []string{}
 	}
@@ -112,7 +113,7 @@ func GetRoles(c *gin.Context) []string {
 
 // GetClaims 从上下文中获取所有 Claims
 func GetClaims(c *gin.Context) *utils.CustomClaims {
-	claims, exists := c.Get("claims")
+	claims, exists := c.Get(define.ContextKeyClaims)
 	if !exists {
 		return nil
 	}
@@ -148,7 +149,7 @@ func HasAnyRole(c *gin.Context, roles ...string) bool {
 
 // GetPermissions 从上下文中获取权限列表
 func GetPermissions(c *gin.Context) []string {
-	permissions, exists := c.Get("permissions")
+	permissions, exists := c.Get(define.ContextKeyPermissions)
 	if !exists {
 		return []string{}
 	}

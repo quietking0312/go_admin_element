@@ -7,7 +7,7 @@
           <el-button type="primary" @click="handleAdd">{{ t('common.add') }}</el-button>
         </div>
       </template>
-      
+
       <!-- 表格 -->
       <el-table :data="tableData" v-loading="loading" style="width: 100%">
         <el-table-column prop="id" label="ID" width="80" />
@@ -31,7 +31,7 @@
           </template>
         </el-table-column>
       </el-table>
-      
+
       <!-- 分页 -->
       <div class="pagination">
         <el-pagination
@@ -45,7 +45,7 @@
         />
       </div>
     </el-card>
-    
+
     <!-- 新增/编辑对话框 -->
     <el-dialog :title="dialogTitle" v-model="dialogVisible" width="500px">
       <el-form :model="form" :rules="formRules" ref="formRef" label-width="80px">
@@ -73,7 +73,7 @@
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
-    
+
     <!-- 权限分配对话框 -->
     <el-dialog title="分配权限" v-model="permissionDialogVisible" width="600px">
       <div class="permission-tips">
@@ -178,7 +178,7 @@ const fetchRoleList = async () => {
   }
 }
 
-// 受保护的权限（不允许在前端分配）- 与后端 constants/permissions.go 保持一致
+// 受保护的权限（不允许在前端分配）- 与后端 define/permissions.go 保持一致
 const PROTECTED_PERMISSIONS = [
   'log:delete',   // PermLogDelete
   'log:clear',    // PermLogClear
@@ -189,7 +189,7 @@ const PROTECTED_MENU_IDS = [7] // 删除日志按钮的 menu_id (与数据库一
 
 // 检查是否为受保护的菜单
 const isProtectedMenu = (data: Menu): boolean => {
-  return PROTECTED_MENU_IDS.includes(data.id) || 
+  return PROTECTED_MENU_IDS.includes(data.id) ||
          (data.permission && PROTECTED_PERMISSIONS.includes(data.permission))
 }
 
@@ -278,7 +278,7 @@ const handleDelete = async (row: Role) => {
 const handlePermission = async (row: Role) => {
   currentRoleId.value = row.id
   permissionDialogVisible.value = true
-  
+
   // 先加载菜单树（必须成功）
   try {
     await fetchMenuTree()
@@ -286,7 +286,7 @@ const handlePermission = async (row: Role) => {
     ElMessage.error('获取菜单列表失败')
     return
   }
-  
+
   // 再获取角色权限（可能为空）
   let menuIds: number[] = []
   try {
@@ -298,7 +298,7 @@ const handlePermission = async (row: Role) => {
     // 角色没有权限时返回空数组，不报错
     menuIds = []
   }
-  
+
   // 等待 DOM 更新后设置选中
   setTimeout(() => {
     treeRef.value?.setCheckedKeys(menuIds)
@@ -345,23 +345,23 @@ const handleSubmit = async () => {
 // 当选择子节点时，自动包含其父节点以确保侧边栏能正确显示
 const collectParentIds = (menus: Menu[], targetIds: number[]): number[] => {
   const parentIds = new Set<number>()
-  
+
   const findInTree = (items: Menu[], parentChain: number[] = []): void => {
     for (const item of items) {
       const currentChain = [...parentChain, item.id]
-      
+
       // 如果当前节点被选中，将其所有父节点加入集合
       if (targetIds.includes(item.id) && parentChain.length > 0) {
         parentChain.forEach(pid => parentIds.add(pid))
       }
-      
+
       // 递归处理子节点
       if (item.children && item.children.length > 0) {
         findInTree(item.children, currentChain)
       }
     }
   }
-  
+
   findInTree(menus)
   return Array.from(parentIds)
 }
@@ -372,16 +372,16 @@ const handlePermissionSubmit = async () => {
   try {
     // 获取选中的节点（check-strictly=true 时只有明确选中的节点）
     const checkedKeys = treeRef.value?.getCheckedKeys() || [] as number[]
-    
+
     // 收集所有需要添加的父节点（确保选择了子节点的父菜单也能显示）
     const parentIds = collectParentIds(menuTree.value, checkedKeys)
-    
+
     // 合并选中的节点和父节点
     let menuIds = [...new Set([...checkedKeys, ...parentIds])]
-    
+
     // 过滤掉受保护的菜单ID（防止前端绕过禁用）
     menuIds = menuIds.filter(id => !PROTECTED_MENU_IDS.includes(id))
-    
+
     await assignRoleMenus(currentRoleId.value, menuIds)
     ElMessage.success('权限分配成功')
     permissionDialogVisible.value = false

@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"admin_server/internal/define"
 	"admin_server/internal/utils"
 	"bytes"
 	"context"
@@ -337,10 +338,10 @@ func TestMenuCRUD(t *testing.T) {
 func TestJWTContextHelpers(t *testing.T) {
 	t.Run("从 Context 获取用户信息", func(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
-		c.Set("userID", uint64(100))
-		c.Set("username", "tester")
-		c.Set("roleID", uint64(2))
-		c.Set("roles", []string{"admin", "editor"})
+		c.Set(define.ContextKeyUserID, uint64(100))
+		c.Set(define.ContextKeyUsername, "tester")
+		c.Set(define.ContextKeyRoleID, uint64(2))
+		c.Set(define.ContextKeyRoles, []string{"admin", "editor"})
 
 		assert.Equal(t, uint64(100), middleware.GetUserID(c))
 		assert.Equal(t, "tester", middleware.GetUsername(c))

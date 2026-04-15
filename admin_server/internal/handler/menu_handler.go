@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"admin_server/internal/define"
 	"admin_server/internal/handler/pb"
 	"admin_server/internal/service"
 	"admin_server/internal/utils"
@@ -141,9 +142,12 @@ func (h *MenuHandler) GetTree(c *gin.Context) {
 
 // GetUserMenus 获取当前用户的菜单
 func (h *MenuHandler) GetUserMenus(c *gin.Context) {
-	// TODO: 从 JWT 中获取用户角色ID
-	roleID := uint64(1)
-
+	roleID := uint64(0)
+	if rid, exists := c.Get(define.ContextKeyRoleID); exists {
+		if id, ok := rid.(uint64); ok {
+			roleID = id
+		}
+	}
 	menus, err := h.service.GetUserMenuTree(c.Request.Context(), roleID)
 	if err != nil {
 		utils.InternalServerError(c, err.Error())
@@ -155,9 +159,12 @@ func (h *MenuHandler) GetUserMenus(c *gin.Context) {
 
 // GetUserPermissions 获取当前用户的权限
 func (h *MenuHandler) GetUserPermissions(c *gin.Context) {
-	// TODO: 从 JWT 中获取用户角色ID
-	roleID := uint64(1)
-
+	roleID := uint64(0)
+	if rid, exists := c.Get(define.ContextKeyRoleID); exists {
+		if id, ok := rid.(uint64); ok {
+			roleID = id
+		}
+	}
 	permissions, err := h.service.GetUserPermissions(c.Request.Context(), roleID)
 	if err != nil {
 		utils.InternalServerError(c, err.Error())
@@ -183,8 +190,12 @@ func (h *MenuHandler) CheckPermission(c *gin.Context) {
 		return
 	}
 
-	// TODO: 从 JWT 中获取用户角色ID
-	roleID := uint64(1)
+	roleID := uint64(0)
+	if rid, exists := c.Get(define.ContextKeyRoleID); exists {
+		if id, ok := rid.(uint64); ok {
+			roleID = id
+		}
+	}
 
 	has, err := h.service.CheckPermission(c.Request.Context(), roleID, req.Permission)
 	if err != nil {

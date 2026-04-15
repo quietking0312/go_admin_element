@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"admin_server/internal/define"
 	"admin_server/internal/handler/pb"
 	"admin_server/internal/service"
 	"admin_server/internal/utils"
@@ -150,8 +151,12 @@ func (h *UserHandler) Login(c *gin.Context) {
 
 // GetProfile 获取当前用户信息
 func (h *UserHandler) GetProfile(c *gin.Context) {
-	// TODO: 从 JWT 中获取用户ID
-	userID := uint64(1)
+	userID := uint64(0)
+	if uid, exists := c.Get(define.ContextKeyUserID); exists {
+		if id, ok := uid.(uint64); ok {
+			userID = id
+		}
+	}
 
 	user, err := h.service.GetByID(c.Request.Context(), userID)
 	if err != nil {
@@ -164,17 +169,18 @@ func (h *UserHandler) GetProfile(c *gin.Context) {
 
 // UpdatePassword 修改密码
 func (h *UserHandler) UpdatePassword(c *gin.Context) {
-	var req struct {
-		OldPassword string `json:"old_password" binding:"required"`
-		NewPassword string `json:"new_password" binding:"required,min=6"`
-	}
+	var req pb.UpdatePasswordRequest
 	if !utils.MustBindJSON(c, &req) {
 		utils.BadRequest(c, "密码参数错误")
 		return
 	}
 
-	// TODO: 从 JWT 中获取用户ID
-	userID := uint64(1)
+	userID := uint64(0)
+	if uid, exists := c.Get(define.ContextKeyUserID); exists {
+		if id, ok := uid.(uint64); ok {
+			userID = id
+		}
+	}
 
 	if err := h.service.UpdatePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {
 		utils.JSON(c, http.StatusBadRequest, int(pb.ResponseCode_CODE_ERROR), err.Error())
