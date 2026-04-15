@@ -67,15 +67,15 @@ func (s *OperationLogService) Create(ctx context.Context, req *CreateOperationLo
 
 // QueryOperationLogRequest 查询操作日志请求
 type QueryOperationLogRequest struct {
-	Page      int     `form:"page" json:"page"`
-	PageSize  int     `form:"page_size" json:"page_size"`
-	Username  string  `form:"username" json:"username"`
-	Module    string  `form:"module" json:"module"`
-	Action    string  `form:"action" json:"action"`
-	Status    *int8   `form:"status" json:"status"` // 使用指针区分不传和传0
-	UserId    uint64  `form:"user_id" json:"user_id"`
-	StartTime string  `form:"start_time" json:"start_time"`
-	EndTime   string  `form:"end_time" json:"end_time"`
+	Page      int    `form:"page" json:"page" query:"page"`
+	PageSize  int    `form:"page_size" json:"page_size" query:"page_size"`
+	Username  string `form:"username" json:"username" query:"username"`
+	Module    string `form:"module" json:"module" query:"module"`
+	Action    string `form:"action" json:"action" query:"action"`
+	Status    *int8  `form:"status" json:"status" query:"status"` // 使用指针区分不传和传0
+	UserId    uint64 `form:"user_id" json:"user_id" query:"user_id"`
+	StartTime string `form:"start_time" json:"start_time" query:"start_time"`
+	EndTime   string `form:"end_time" json:"end_time" query:"end_time"`
 }
 
 // List 获取操作日志列表

@@ -40,7 +40,7 @@ func NewOperationLogHandler() *OperationLogHandler {
 // @Router /api/v1/logs [get]
 func (h *OperationLogHandler) List(c *gin.Context) {
 	var req service.QueryOperationLogRequest
-	if err := c.ShouldBindQuery(&req); err != nil {
+	if err := utils.BindRequest(c, &req); err != nil {
 		utils.BadRequest(c, "参数错误: "+err.Error())
 		return
 	}
@@ -121,7 +121,7 @@ func (h *OperationLogHandler) Delete(c *gin.Context) {
 // @Router /api/v1/logs/batch [delete]
 func (h *OperationLogHandler) DeleteBatch(c *gin.Context) {
 	var req service.DeleteOperationLogRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := utils.BindRequest(c, &req); err != nil {
 		utils.BadRequest(c, "参数错误: "+err.Error())
 		return
 	}

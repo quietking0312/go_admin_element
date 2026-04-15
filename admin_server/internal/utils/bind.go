@@ -90,23 +90,23 @@ func bindRequest(c *gin.Context, obj interface{}, allowFile bool) error {
 	}
 
 	// 第三步：绑定 Body 参数（JSON/Form/文件）
-	contentType := ""
-	if c.Request != nil {
-		contentType = c.ContentType()
-	}
-	switch {
-	case strings.Contains(contentType, "multipart/form-data"):
-		if err := bindMultipartForm(c, v, t, allowFile); err != nil {
-			return err
-		}
-	case strings.Contains(contentType, "application/x-www-form-urlencoded"):
-		if err := bindFormData(c, v, t); err != nil {
-			return err
-		}
-	default:
-		// 默认尝试 JSON 绑定
-		if err := bindJSON(c, v, t); err != nil {
-			return err
+	// 如果请求没有 body，跳过 body 绑定
+	if c.Request != nil && c.Request.Body != nil && c.Request.ContentLength != 0 {
+		contentType := c.ContentType()
+		switch {
+		case strings.Contains(contentType, "multipart/form-data"):
+			if err := bindMultipartForm(c, v, t, allowFile); err != nil {
+				return err
+			}
+		case strings.Contains(contentType, "application/x-www-form-urlencoded"):
+			if err := bindFormData(c, v, t); err != nil {
+				return err
+			}
+		default:
+			// 默认尝试 JSON 绑定
+			if err := bindJSON(c, v, t); err != nil {
+				return err
+			}
 		}
 	}
 
