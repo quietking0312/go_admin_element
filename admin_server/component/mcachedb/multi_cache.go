@@ -278,8 +278,15 @@ func (mc *MultiCache) Set(entity Entity) error {
 	// 可选：同步写入 L2
 	if mc.config.WriteToL2OnSet && mc.l2 != nil && !mc.isL2Down() {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-		mc.l2.Set(ctx, entity)
-		cancel()
+		defer cancel()
+		if err := mc.l2.Set(ctx, entity); err != nil {
+			// 策略1：回滚 L1 并返回错误（强一致）
+			mc.l1.Delete(entity.CacheKey())
+			return err
+
+			// 策略2：标记 L2 Down 并降级为 L1+L3（高可用）
+			// mc.markL2Down()
+		}
 	}
 
 	return nil
@@ -360,14 +367,14 @@ func (mc *MultiCache) syncToL2Loop() {
 	}
 }
 
-// syncToL2 将 L1 脏数据同步到 L2
+// syncToL2 将 L1 中发生变动的数据同步到 L2
 func (mc *MultiCache) syncToL2() {
 	if mc.l2 == nil || mc.isL2Down() {
 		return
 	}
 
-	// 获取 L1 中的所有数据
-	keys := mc.l1.Keys()
+	// 只获取自上次同步以来有变动的 key
+	keys := mc.l1.pullL2DirtyKeys()
 	if len(keys) == 0 {
 		return
 	}
@@ -375,7 +382,7 @@ func (mc *MultiCache) syncToL2() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// 批量获取并写入 L2
+	// 批量获取并写入 L2（已删除的 key 也会被正常覆盖/同步）
 	batch := make([]Entity, 0, 100)
 	for _, key := range keys {
 		entity, err := mc.l1.Get(key)

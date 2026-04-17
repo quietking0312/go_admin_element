@@ -22,6 +22,11 @@ type Cache struct {
 	dirtyKeys []string
 	dirtyMap  map[string]bool
 
+	// L2 待同步队列（只同步变动数据）
+	l2DirtyMu   sync.Mutex
+	l2DirtyKeys []string
+	l2DirtyMap  map[string]bool
+
 	// 控制
 	stopCh  chan struct{}
 	flushCh chan struct{} // 触发刷新的信号
@@ -58,12 +63,14 @@ func New(store DBStore, opts ...Option) (*Cache, error) {
 	c := &Cache{
 		config:    config,
 		store:     store,
-		data:      make(map[string]*entry),
-		dirtyKeys: make([]string, 0),
-		dirtyMap:  make(map[string]bool),
-		stopCh:    make(chan struct{}),
-		flushCh:   make(chan struct{}, 1),
-		writeCh:   make(chan *writeTask, 100),
+		data:        make(map[string]*entry),
+		dirtyKeys:   make([]string, 0),
+		dirtyMap:    make(map[string]bool),
+		l2DirtyKeys: make([]string, 0),
+		l2DirtyMap:  make(map[string]bool),
+		stopCh:      make(chan struct{}),
+		flushCh:     make(chan struct{}, 1),
+		writeCh:     make(chan *writeTask, 100),
 	}
 
 	// 启动后台协程
@@ -239,6 +246,7 @@ func (c *Cache) setAsync(entity Entity) error {
 
 	// 添加到脏队列
 	c.addDirty(key)
+	c.addL2Dirty(key)
 
 	// 检查是否需要触发刷新
 	if c.config.FlushMode == FlushModeImmediate {
@@ -282,6 +290,8 @@ func (c *Cache) setSync(entity Entity) error {
 		isNew:     false, // 同步写入后不再是新记录
 	}
 	c.mu.Unlock()
+
+	c.addL2Dirty(key)
 
 	return nil
 }
@@ -331,6 +341,7 @@ func (c *Cache) deleteAsync(key string) error {
 	c.mu.Unlock()
 
 	c.addDirty(key)
+	c.addL2Dirty(key)
 
 	if c.config.FlushMode == FlushModeImmediate {
 		c.triggerFlush()
@@ -556,6 +567,33 @@ func (c *Cache) handleFlushError(err error, keys []string) {
 		}
 	}
 	c.dirtyMu.Unlock()
+}
+
+// addL2Dirty 添加到 L2 待同步队列
+func (c *Cache) addL2Dirty(key string) {
+	c.l2DirtyMu.Lock()
+	defer c.l2DirtyMu.Unlock()
+
+	if !c.l2DirtyMap[key] {
+		c.l2DirtyMap[key] = true
+		c.l2DirtyKeys = append(c.l2DirtyKeys, key)
+	}
+}
+
+// pullL2DirtyKeys 取出并清空 L2 待同步队列
+func (c *Cache) pullL2DirtyKeys() []string {
+	c.l2DirtyMu.Lock()
+	defer c.l2DirtyMu.Unlock()
+
+	if len(c.l2DirtyKeys) == 0 {
+		return nil
+	}
+
+	keys := make([]string, len(c.l2DirtyKeys))
+	copy(keys, c.l2DirtyKeys)
+	c.l2DirtyKeys = c.l2DirtyKeys[:0]
+	c.l2DirtyMap = make(map[string]bool)
+	return keys
 }
 
 // flushLoop 刷新协程
