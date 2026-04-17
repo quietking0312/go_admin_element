@@ -87,6 +87,9 @@ func (c *Client) connectTCP(addr string) error {
 		},
 		client: c,
 	}
+	conn.initSendQueue(128)
+	conn.sendWg.Add(1)
+	go conn.sendLoop()
 
 	c.conn = conn
 
@@ -125,6 +128,9 @@ func (c *Client) connectWebSocket(addr string) error {
 		},
 		client: c,
 	}
+	conn.initSendQueue(128)
+	conn.sendWg.Add(1)
+	go conn.sendLoop()
 
 	c.conn = conn
 
@@ -165,6 +171,9 @@ func (c *Client) connectKCP(addr string) error {
 		},
 		client: c,
 	}
+	clientConn.initSendQueue(128)
+	clientConn.sendWg.Add(1)
+	go clientConn.sendLoop()
 
 	c.conn = clientConn
 

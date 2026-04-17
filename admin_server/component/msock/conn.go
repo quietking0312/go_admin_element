@@ -19,6 +19,9 @@ type baseConn struct {
 	values   sync.Map
 	closed   int32
 	closeCh  chan struct{}
+
+	sendCh chan []byte
+	sendWg sync.WaitGroup
 }
 
 // newBaseConn 创建基础连接
@@ -59,11 +62,37 @@ func (c *baseConn) GetValue(key interface{}) (interface{}, bool) {
 	return c.values.Load(key)
 }
 
-// Close 关闭连接
+// initSendQueue 初始化发送队列
+func (c *baseConn) initSendQueue(capacity int) {
+	c.sendCh = make(chan []byte, capacity)
+}
+
+// sendAsync 异步发送数据到队列
+func (c *baseConn) sendAsync(data []byte) error {
+	if c.IsClosed() {
+		return ErrConnClosed
+	}
+	select {
+	case c.sendCh <- data:
+		return nil
+	default:
+		return ErrSendChannelFull
+	}
+}
+
+// waitSendDone 等待发送协程完成
+func (c *baseConn) waitSendDone() {
+	c.sendWg.Wait()
+}
+
+// close 关闭连接
 func (c *baseConn) close() {
 	if atomic.CompareAndSwapInt32(&c.closed, 0, 1) {
 		c.cancel()
 		close(c.closeCh)
+		if c.sendCh != nil {
+			close(c.sendCh)
+		}
 	}
 }
 
@@ -95,6 +124,9 @@ func newTCPConn(conn net.Conn, server *Server) *tcpConn {
 		codec:    server.codec,
 		reader:   newBufferedReader(conn, server.config.ReadBufferSize),
 	}
+	c.initSendQueue(128)
+	c.sendWg.Add(1)
+	go c.sendLoop()
 	return c
 }
 
@@ -113,32 +145,33 @@ func (c *tcpConn) Send(msg Message) error {
 	if c.IsClosed() {
 		return ErrConnClosed
 	}
-	
+
 	data, err := c.codec.Encode(msg)
 	if err != nil {
 		return err
 	}
-	
+
 	return c.SendBytes(data)
+}
+
+// sendLoop TCP发送协程
+func (c *tcpConn) sendLoop() {
+	defer c.sendWg.Done()
+	for data := range c.sendCh {
+		writeTimeout := 10 * time.Second
+		if c.server != nil && c.server.config.WriteTimeout > 0 {
+			writeTimeout = c.server.config.WriteTimeout
+		}
+		if err := c.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+			continue
+		}
+		_, _ = c.Conn.Write(data)
+	}
 }
 
 // SendBytes 发送原始字节
 func (c *tcpConn) SendBytes(data []byte) error {
-	if c.IsClosed() {
-		return ErrConnClosed
-	}
-	
-	writeTimeout := 10 * time.Second
-	if c.server != nil && c.server.config.WriteTimeout > 0 {
-		writeTimeout = c.server.config.WriteTimeout
-	}
-	
-	if err := c.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
-		return err
-	}
-	
-	_, err := c.Conn.Write(data)
-	return err
+	return c.sendAsync(data)
 }
 
 // Close 关闭连接
@@ -147,6 +180,7 @@ func (c *tcpConn) Close() error {
 		return nil
 	}
 	c.close()
+	c.waitSendDone()
 	return c.Conn.Close()
 }
 
@@ -168,19 +202,19 @@ func (c *tcpConn) readLoop() {
 		}
 		c.Close()
 	}()
-	
+
 	for {
 		if c.IsClosed() {
 			return
 		}
-		
+
 		if c.server.config.ReadTimeout > 0 {
 			if err := c.SetReadDeadline(time.Now().Add(c.server.config.ReadTimeout)); err != nil {
 				c.server.logger.Warnf("set read deadline error: %v", err)
 				return
 			}
 		}
-		
+
 		// 读取数据
 		data, err := c.reader.Read()
 		if err != nil {
@@ -189,7 +223,7 @@ func (c *tcpConn) readLoop() {
 			}
 			return
 		}
-		
+
 		// 解码消息
 		for len(data) > 0 {
 			msg, n, err := c.server.codec.Decode(data)
@@ -202,9 +236,16 @@ func (c *tcpConn) readLoop() {
 				c.reader.Unread(data)
 				break
 			}
-			
-			// 处理消息
-			c.server.handleMessage(c, msg)
+
+			// 安全处理消息：handler panic 不传播到 readLoop，不关闭连接
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						c.server.logger.Errorf("panic in handler: %v, conn: %s", r, c.ID())
+					}
+				}()
+				c.server.handleMessage(c, msg)
+			}()
 			data = data[n:]
 		}
 	}
@@ -235,7 +276,7 @@ func (r *bufferedReader) Read() ([]byte, error) {
 		r.start = r.end
 		return data, nil
 	}
-	
+
 	// 从连接读取
 	r.start = 0
 	r.end = 0
@@ -244,7 +285,7 @@ func (r *bufferedReader) Read() ([]byte, error) {
 		return nil, err
 	}
 	r.end = n
-	
+
 	data := make([]byte, n)
 	copy(data, r.buffer[:n])
 	return data, nil
@@ -283,11 +324,11 @@ func NewConnManager(maxConn int) *ConnManager {
 func (m *ConnManager) Add(conn Conn) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	
+
 	if m.maxConn > 0 && len(m.conns) >= m.maxConn {
 		return false
 	}
-	
+
 	m.conns[conn.ID()] = conn
 	return true
 }
@@ -311,7 +352,7 @@ func (m *ConnManager) Get(connID string) (Conn, bool) {
 func (m *ConnManager) GetAll() []Conn {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	conns := make([]Conn, 0, len(m.conns))
 	for _, conn := range m.conns {
 		conns = append(conns, conn)
@@ -326,18 +367,43 @@ func (m *ConnManager) Count() int {
 	return len(m.conns)
 }
 
-// Broadcast 广播消息到所有连接
-func (m *ConnManager) Broadcast(msg Message) {
+// BroadcastBytes 广播原始字节到所有连接（使用协程池 + 批量发送）
+func (m *ConnManager) BroadcastBytes(data []byte) {
 	conns := m.GetAll()
-	for _, conn := range conns {
-		if !conn.IsClosed() {
-			go func(c Conn) {
-				if err := c.Send(msg); err != nil {
-					// 忽略错误
-				}
-			}(conn)
-		}
+	if len(conns) == 0 {
+		return
 	}
+
+	batchSize := 256
+	workerCount := (len(conns) + batchSize - 1) / batchSize
+	if workerCount > 8 {
+		workerCount = 8
+		batchSize = (len(conns) + workerCount - 1) / workerCount
+	}
+
+	var wg sync.WaitGroup
+	for i := 0; i < workerCount; i++ {
+		start := i * batchSize
+		if start >= len(conns) {
+			break
+		}
+		end := start + batchSize
+		if end > len(conns) {
+			end = len(conns)
+		}
+		batch := conns[start:end]
+
+		wg.Add(1)
+		go func(b []Conn) {
+			defer wg.Done()
+			for _, conn := range b {
+				if !conn.IsClosed() {
+					_ = conn.SendBytes(data)
+				}
+			}
+		}(batch)
+	}
+	wg.Wait()
 }
 
 // CloseAll 关闭所有连接

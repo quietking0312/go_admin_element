@@ -238,9 +238,14 @@ func (s *Server) SendTo(connID string, msg Message) error {
 	return conn.Send(msg)
 }
 
-// Broadcast 广播消息
+// Broadcast 广播消息（先编码一次，再批量发送字节，避免重复编码）
 func (s *Server) Broadcast(msg Message) {
-	s.connManager.Broadcast(msg)
+	data, err := s.codec.Encode(msg)
+	if err != nil {
+		s.logger.Errorf("broadcast encode error: %v", err)
+		return
+	}
+	s.connManager.BroadcastBytes(data)
 }
 
 // ConnCount 返回当前连接数

@@ -52,13 +52,17 @@ type kcpConn struct {
 
 // newKCPConn 创建KCP连接
 func newKCPConn(conn net.Conn, server *Server) *kcpConn {
-	return &kcpConn{
+	c := &kcpConn{
 		baseConn: newBaseConn(ConnTypeKCP),
 		Conn:     conn,
 		server:   server,
 		codec:    server.codec,
 		reader:   newBufferedReader(conn, server.config.ReadBufferSize),
 	}
+	c.initSendQueue(128)
+	c.sendWg.Add(1)
+	go c.sendLoop()
+	return c
 }
 
 // LocalAddr 返回本地地址
@@ -76,32 +80,33 @@ func (c *kcpConn) Send(msg Message) error {
 	if c.IsClosed() {
 		return ErrConnClosed
 	}
-	
+
 	data, err := c.codec.Encode(msg)
 	if err != nil {
 		return err
 	}
-	
+
 	return c.SendBytes(data)
+}
+
+// sendLoop KCP发送协程
+func (c *kcpConn) sendLoop() {
+	defer c.sendWg.Done()
+	for data := range c.sendCh {
+		writeTimeout := 10 * time.Second
+		if c.server != nil && c.server.config.WriteTimeout > 0 {
+			writeTimeout = c.server.config.WriteTimeout
+		}
+		if err := c.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+			continue
+		}
+		_, _ = c.Conn.Write(data)
+	}
 }
 
 // SendBytes 发送原始字节
 func (c *kcpConn) SendBytes(data []byte) error {
-	if c.IsClosed() {
-		return ErrConnClosed
-	}
-	
-	writeTimeout := 10 * time.Second
-	if c.server != nil && c.server.config.WriteTimeout > 0 {
-		writeTimeout = c.server.config.WriteTimeout
-	}
-	
-	if err := c.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
-		return err
-	}
-	
-	_, err := c.Conn.Write(data)
-	return err
+	return c.sendAsync(data)
 }
 
 // Close 关闭连接
@@ -110,6 +115,7 @@ func (c *kcpConn) Close() error {
 		return nil
 	}
 	c.close()
+	c.waitSendDone()
 	return c.Conn.Close()
 }
 
@@ -131,19 +137,19 @@ func (c *kcpConn) readLoop() {
 		}
 		c.Close()
 	}()
-	
+
 	for {
 		if c.IsClosed() {
 			return
 		}
-		
+
 		if c.server.config.ReadTimeout > 0 {
 			if err := c.SetReadDeadline(time.Now().Add(c.server.config.ReadTimeout)); err != nil {
 				c.server.logger.Warnf("set read deadline error: %v", err)
 				return
 			}
 		}
-		
+
 		// 读取数据
 		data, err := c.reader.Read()
 		if err != nil {
@@ -152,7 +158,7 @@ func (c *kcpConn) readLoop() {
 			}
 			return
 		}
-		
+
 		// 解码消息
 		for len(data) > 0 {
 			msg, n, err := c.server.codec.Decode(data)
@@ -164,8 +170,16 @@ func (c *kcpConn) readLoop() {
 				c.reader.Unread(data)
 				break
 			}
-			
-			c.server.handleMessage(c, msg)
+
+			// 安全处理消息：handler panic 不传播到 readLoop，不关闭连接
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						c.server.logger.Errorf("panic in handler: %v, conn: %s", r, c.ID())
+					}
+				}()
+				c.server.handleMessage(c, msg)
+			}()
 			data = data[n:]
 		}
 	}
@@ -177,10 +191,10 @@ func (s *Server) runKCPServer(config ...*KCPConfig) error {
 	if len(config) > 0 && config[0] != nil {
 		cfg = config[0]
 	}
-	
+
 	var listener net.Listener
 	var err error
-	
+
 	if cfg.EnableCrypt && cfg.CryptKey != "" {
 		// 使用加密的KCP
 		listener, err = kcp.ListenWithOptions(s.config.Address, nil, 0, 0)
@@ -196,16 +210,16 @@ func (s *Server) runKCPServer(config ...*KCPConfig) error {
 			return ErrListenFailed
 		}
 	}
-	
+
 	// 设置KCP参数
 	if kcpListener, ok := listener.(*kcp.Listener); ok {
 		kcpListener.SetReadBuffer(s.config.ReadBufferSize)
 		kcpListener.SetWriteBuffer(s.config.WriteBufferSize)
 	}
-	
+
 	s.listener = listener
 	s.logger.Infof("kcp server listening on %s", s.config.Address)
-	
+
 	return s.acceptKCPLoop()
 }
 
@@ -215,7 +229,7 @@ func (s *Server) acceptKCPLoop() error {
 		if s.isClosed() {
 			return ErrServerClosed
 		}
-		
+
 		conn, err := s.listener.Accept()
 		if err != nil {
 			if s.isClosed() {
@@ -227,14 +241,14 @@ func (s *Server) acceptKCPLoop() error {
 			}
 			continue
 		}
-		
+
 		// 设置KCP连接参数
 		if kcpConn, ok := conn.(*kcp.UDPSession); ok {
 			kcpConn.SetWindowSize(128, 128)
 			kcpConn.SetNoDelay(1, 10, 2, 1)
 			kcpConn.SetStreamMode(true)
 		}
-		
+
 		s.wg.Add(1)
 		go s.handleKCPConn(conn)
 	}
@@ -243,10 +257,10 @@ func (s *Server) acceptKCPLoop() error {
 // handleKCPConn 处理KCP连接
 func (s *Server) handleKCPConn(netConn net.Conn) {
 	defer s.wg.Done()
-	
+
 	// 创建连接对象
 	conn := newKCPConn(netConn, s)
-	
+
 	// 添加到连接管理器
 	if !s.connManager.Add(conn) {
 		s.logger.Warnf("max connections reached, reject kcp connection from %s", netConn.RemoteAddr())
@@ -254,20 +268,20 @@ func (s *Server) handleKCPConn(netConn net.Conn) {
 		return
 	}
 	defer s.connManager.Remove(conn.ID())
-	
+
 	s.logger.Infof("kcp connection established: %s from %s", conn.ID(), conn.RemoteAddr())
-	
+
 	// 触发连接建立回调
 	if s.handlers.onConnect != nil {
 		s.handlers.onConnect(conn)
 	}
-	
+
 	// 启动读取循环
 	conn.readLoop()
-	
+
 	// 连接断开
 	s.logger.Infof("kcp connection closed: %s", conn.ID())
-	
+
 	// 触发连接断开回调
 	if s.handlers.onDisconnect != nil {
 		s.handlers.onDisconnect(conn)

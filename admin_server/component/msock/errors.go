@@ -38,4 +38,7 @@ var (
 	
 	// ErrUnsupportedProtocol 不支持的协议
 	ErrUnsupportedProtocol = errors.New("unsupported protocol")
+
+	// ErrSendChannelFull 发送通道已满
+	ErrSendChannelFull = errors.New("send channel full")
 )
