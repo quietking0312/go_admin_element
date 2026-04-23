@@ -75,7 +75,7 @@ func WithRequestParams(ctx context.Context, params interface{}) context.Context 
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return context.WithValue(ctx, define.ContextKeyRequcestParams, params)
+	return context.WithValue(ctx, define.ContextKeyRequestParams, params)
 }
 
 // GetRequestParams 从 context 获取请求参数
