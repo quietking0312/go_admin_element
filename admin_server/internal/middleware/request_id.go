@@ -32,12 +32,12 @@ func RequestID() gin.HandlerFunc {
 
 		// 2. 将请求ID设置到响应头和 Session 中
 		c.Writer.Header().Set(define.HeaderRequestID, requestID)
-		s := define.MustSessionFromGin(c)
+		s := define.AcquireSession()
 		s.RequestID = requestID
 		utils.SetSession(c, s)
-
+		logger := mlog.Logger().With(zap.String("request_id", requestID))
 		// 3. 记录请求开始日志
-		mlog.CtxInfo(c, "request started",
+		logger.Info("request started",
 			zap.String("method", c.Request.Method),
 			zap.String("path", path),
 			zap.String("client_ip", c.ClientIP()),
@@ -72,9 +72,9 @@ func RequestID() gin.HandlerFunc {
 		// 如果有错误，记录错误信息
 		if len(c.Errors) > 0 {
 			fields = append(fields, zap.String("error", c.Errors.String()))
-			mlog.CtxError(c, "request completed with errors", fields...)
+			logger.Error("request completed with errors", fields...)
 		} else {
-			mlog.CtxInfo(c, "request completed", fields...)
+			logger.Info("request completed", fields...)
 		}
 	}
 }

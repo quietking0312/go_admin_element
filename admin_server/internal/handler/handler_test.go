@@ -338,12 +338,11 @@ func TestMenuCRUD(t *testing.T) {
 func TestJWTContextHelpers(t *testing.T) {
 	t.Run("从 Context 获取用户信息", func(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
-		s := &define.Session{
-			UserID:   uint64(100),
-			Username: "tester",
-			RoleID:   uint64(2),
-			Roles:    []string{"admin", "editor"},
-		}
+		s := define.AcquireSession()
+		s.UserID = uint64(100)
+		s.Username = "tester"
+		s.RoleID = uint64(2)
+		s.Roles = []string{"admin", "editor"}
 		utils.SetSession(c, s)
 
 		session := define.MustSessionFromGin(c)

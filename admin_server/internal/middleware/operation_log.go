@@ -41,9 +41,12 @@ func OperationLogMiddleware() gin.HandlerFunc {
 		// 计算执行时间
 		executeTime := time.Since(startTime).Milliseconds()
 
-		// 异步记录日志
+		// 异步记录日志（启动前复制 Session 数据，避免 goroutine 中访问已被归还的 Session）
+		s := define.MustSessionFromGin(c)
+		userID := s.UserID
+		username := s.Username
 		go func() {
-			recordOperationLog(c, requestBody, blw.body.String(), int(executeTime))
+			recordOperationLog(c, requestBody, blw.body.String(), int(executeTime), userID, username)
 		}()
 	}
 }
@@ -65,22 +68,15 @@ func (w *bodyLogWriter) WriteString(s string) (int, error) {
 }
 
 // recordOperationLog 记录操作日志
-func recordOperationLog(c *gin.Context, requestBody []byte, responseBody string, executeTime int) {
+func recordOperationLog(c *gin.Context, requestBody []byte, responseBody string, executeTime int, userId uint64, username string) {
 	// 跳过不需要记录的请求
 	if shouldSkip(c.Request.URL.Path, c.Request.Method) {
 		return
 	}
 
-	// 获取用户信息
-	userId := uint64(0)
-	username := "匿名用户"
-
-	s := define.MustSessionFromGin(c)
-	if s.UserID != 0 {
-		userId = s.UserID
-	}
-	if s.Username != "" {
-		username = s.Username
+	// 使用传入的用户信息（已从 Session 复制）
+	if userId == 0 {
+		username = "匿名用户"
 	}
 
 	// 解析模块和操作

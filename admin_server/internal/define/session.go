@@ -2,6 +2,7 @@ package define
 
 import (
 	"context"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 )
@@ -16,6 +17,39 @@ type Session struct {
 	Permissions []string
 	Claims      *CustomClaims
 	Params      any // 请求参数（用于日志等）
+}
+
+// Reset 清空 Session 所有字段，归还对象池前必须调用
+func (s *Session) Reset() {
+	s.RequestID = ""
+	s.UserID = 0
+	s.Username = ""
+	s.RoleID = 0
+	s.Roles = nil
+	s.Permissions = nil
+	s.Claims = nil
+	s.Params = nil
+}
+
+var sessionPool = sync.Pool{
+	New: func() interface{} {
+		return &Session{}
+	},
+}
+
+// AcquireSession 从对象池获取一个已清空的 Session
+func AcquireSession() *Session {
+	s := sessionPool.Get().(*Session)
+	s.Reset()
+	return s
+}
+
+// ReleaseSession 将 Session 清空后归还到对象池
+func ReleaseSession(s *Session) {
+	if s != nil {
+		s.Reset()
+		sessionPool.Put(s)
+	}
 }
 
 type sessionKey struct{}

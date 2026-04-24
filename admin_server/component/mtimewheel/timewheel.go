@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"admin_server/component/mlog"
-	"admin_server/internal/define"
 
 	"go.uber.org/zap"
 )
@@ -350,10 +349,7 @@ func (tw *TimeWheel) executeTask(task *Task) (err error) {
 	start := time.Now()
 
 	// 创建上下文
-	s := &define.Session{
-		RequestID: fmt.Sprintf("tw_%s_%d", task.ID, start.Unix()),
-	}
-	ctx := define.NewSessionContext(tw.ctx, s)
+	ctx := context.WithValue(tw.ctx, "request_id", fmt.Sprintf("tw_%s_%d", task.ID, start.Unix()))
 
 	// 记录开始日志
 	mlog.Debug("task executing",

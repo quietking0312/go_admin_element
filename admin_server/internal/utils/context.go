@@ -16,12 +16,22 @@ func WithRequestID(ctx context.Context, requestID string) context.Context {
 	return define.NewSessionContext(ctx, s)
 }
 
-// GetRequestID 从 context 中获取 request_id（基于 Session）
+// GetRequestID 从 context 中获取 request_id（优先从 Session 读取，回退到标准 context key）
 func GetRequestID(ctx context.Context) string {
 	if ctx == nil {
 		return ""
 	}
-	return define.MustSessionFromContext(ctx).RequestID
+	// 优先从 Session 读取
+	if id := define.MustSessionFromContext(ctx).RequestID; id != "" {
+		return id
+	}
+	// 回退到标准 context key（兼容 component 层写入的 request_id）
+	if v := ctx.Value("request_id"); v != nil {
+		if id, ok := v.(string); ok {
+			return id
+		}
+	}
+	return ""
 }
 
 // WithGinContext 将 gin.Context 添加到标准 context

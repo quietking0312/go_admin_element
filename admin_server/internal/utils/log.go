@@ -25,9 +25,8 @@ func LogWithContext(ctx context.Context) *zap.Logger {
 
 	// 尝试获取 gin context
 	if c := GetGinContext(ctx); c != nil {
-		return mlog.CtxLogger(c)
+		return LogWithGin(c)
 	}
-
 	return mlog.Logger()
 }
 
@@ -36,7 +35,12 @@ func LogWithGin(c *gin.Context) *zap.Logger {
 	if c == nil {
 		return mlog.Logger()
 	}
-	return mlog.CtxLogger(c)
+	if v, exists := c.Get("request_id"); exists {
+		if id, ok := v.(string); ok && id != "" {
+			return mlog.Logger().With(zap.String("request_id", id))
+		}
+	}
+	return mlog.Logger()
 }
 
 // ==================== Debug 日志 ====================

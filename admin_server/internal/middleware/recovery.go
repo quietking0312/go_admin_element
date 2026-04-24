@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"admin_server/component/mlog"
+	"admin_server/internal/define"
 	"admin_server/internal/handler/pb"
 	"fmt"
 	"net/http"
@@ -39,6 +40,11 @@ func Recovery() gin.HandlerFunc {
 func RecoveryWithConfig(config RecoveryConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {
+			// 无论是否 panic，都归还 Session 到对象池
+			if s, ok := define.SessionFromGin(c); ok {
+				define.ReleaseSession(s)
+			}
+
 			if err := recover(); err != nil {
 				// 获取请求信息
 				requestID := GetRequestID(c)
@@ -61,7 +67,7 @@ func RecoveryWithConfig(config RecoveryConfig) gin.HandlerFunc {
 					fields = append(fields, zap.String("stack", stack))
 				}
 
-				mlog.CtxError(c, "panic recovered", fields...)
+				mlog.With(zap.String("request_id", requestID)).Error("panic recovered", fields...)
 
 				// 返回错误响应
 				c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
@@ -106,6 +112,11 @@ func getStack(size int, skip int) string {
 func RecoveryWithLogger(logger *zap.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {
+			// 无论是否 panic，都归还 Session 到对象池
+			if s, ok := define.SessionFromGin(c); ok {
+				define.ReleaseSession(s)
+			}
+
 			if err := recover(); err != nil {
 				requestID := GetRequestID(c)
 				path := c.Request.URL.Path
