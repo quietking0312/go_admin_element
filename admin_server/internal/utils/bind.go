@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"admin_server/internal/define"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -40,8 +42,10 @@ func MustBindRequest(c *gin.Context, obj interface{}) bool {
 		})
 		return false
 	}
-	// 将参数存入 context，供后续日志使用
-	c.Request = c.Request.WithContext(WithRequestParams(c.Request.Context(), obj))
+	// 将参数存入 Session，供后续日志使用
+	s := define.MustSessionFromGin(c)
+	s.Params = obj
+	SetSession(c, s)
 	return true
 }
 
@@ -59,8 +63,10 @@ func MustBindRequestWithFile(c *gin.Context, obj interface{}) bool {
 		})
 		return false
 	}
-	// 将参数存入 context，供后续日志使用
-	c.Request = c.Request.WithContext(WithRequestParams(c.Request.Context(), obj))
+	// 将参数存入 Session，供后续日志使用
+	s := define.MustSessionFromGin(c)
+	s.Params = obj
+	SetSession(c, s)
 	return true
 }
 

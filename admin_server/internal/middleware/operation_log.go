@@ -75,15 +75,12 @@ func recordOperationLog(c *gin.Context, requestBody []byte, responseBody string,
 	userId := uint64(0)
 	username := "匿名用户"
 
-	if uid, exists := c.Get(define.ContextKeyUserID); exists {
-		if id, ok := uid.(uint64); ok {
-			userId = id
-		}
+	s := define.MustSessionFromGin(c)
+	if s.UserID != 0 {
+		userId = s.UserID
 	}
-	if uname, exists := c.Get(define.ContextKeyUsername); exists {
-		if name, ok := uname.(string); ok && name != "" {
-			username = name
-		}
+	if s.Username != "" {
+		username = s.Username
 	}
 
 	// 解析模块和操作

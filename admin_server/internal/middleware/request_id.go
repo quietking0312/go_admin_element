@@ -30,12 +30,11 @@ func RequestID() gin.HandlerFunc {
 			requestID = generateRequestID()
 		}
 
-		// 2. 将请求ID设置到响应头和Context中
+		// 2. 将请求ID设置到响应头和 Session 中
 		c.Writer.Header().Set(define.HeaderRequestID, requestID)
-		c.Set(define.ContextKeyRequestID.String(), requestID)
-
-		// 2.1 将 request_id 注入到标准 context
-		c.Request = c.Request.WithContext(utils.WithRequestID(c.Request.Context(), requestID))
+		s := define.MustSessionFromGin(c)
+		s.RequestID = requestID
+		utils.SetSession(c, s)
 
 		// 3. 记录请求开始日志
 		mlog.CtxInfo(c, "request started",
@@ -90,14 +89,9 @@ func generateRequestID() string {
 	return hex.EncodeToString(b)
 }
 
-// GetRequestID 从Gin Context中获取请求ID
+// GetRequestID 从 Session 中获取请求ID
 func GetRequestID(c *gin.Context) string {
-	if v, exists := c.Get(define.ContextKeyRequestID.String()); exists {
-		if s, ok := v.(string); ok {
-			return s
-		}
-	}
-	return ""
+	return define.MustSessionFromGin(c).RequestID
 }
 
 // sensitiveFields 敏感字段名列表（会被自动脱敏）

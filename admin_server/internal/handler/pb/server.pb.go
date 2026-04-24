@@ -106,8 +106,8 @@ func (ResponseCode) EnumDescriptor() ([]byte, []int) {
 
 type CommonResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`      // 业务状态码 0=成功
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"` // 提示信息
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`      // 业务状态码 0=成功
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"` // 提示信息
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -158,9 +158,9 @@ func (x *CommonResponse) GetMessage() string {
 
 type PageInfo struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Page          int32                   `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`                         // 当前页
-	PageSize      int32                   `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"` // 每页数量
-	Total         int64                   `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`                       // 总数量
+	Page int32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty" form:"page" uri:"page"`                         // 当前页
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty" form:"page_size" uri:"page_size"` // 每页数量
+	Total int64 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty" form:"total" uri:"total"`                       // 总数量
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -219,14 +219,14 @@ func (x *PageInfo) GetTotal() int64 {
 // 创建用户请求
 type CreateUserRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Username      string                  `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`            // 用户名（必填）
-	Password      string                  `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`            // 密码（必填）
-	Nickname      string                  `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty"`            // 昵称
-	Email         string                  `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`                  // 邮箱
-	Phone         string                  `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty"`                  // 电话
-	Avatar        string                  `protobuf:"bytes,6,opt,name=avatar,proto3" json:"avatar,omitempty"`                // 头像
-	RoleId        uint64                  `protobuf:"varint,7,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"` // 角色ID
-	Status        int32                   `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty"`               // 状态 1=启用 2=禁用
+	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty" form:"username" uri:"username"`            // 用户名（必填）
+	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" form:"password" uri:"password"`            // 密码（必填）
+	Nickname string `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty" form:"nickname" uri:"nickname"`            // 昵称
+	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty" form:"email" uri:"email"`                  // 邮箱
+	Phone string `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty" form:"phone" uri:"phone"`                  // 电话
+	Avatar string `protobuf:"bytes,6,opt,name=avatar,proto3" json:"avatar,omitempty" form:"avatar" uri:"avatar"`                // 头像
+	RoleId uint64 `protobuf:"varint,7,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty" form:"role_id" uri:"role_id"` // 角色ID
+	Status int32 `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`               // 状态 1=启用 2=禁用
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -319,9 +319,9 @@ func (x *CreateUserRequest) GetStatus() int32 {
 
 type CreateUserResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *UserInfo               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *UserInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -380,13 +380,13 @@ func (x *CreateUserResponse) GetData() *UserInfo {
 // 更新用户请求
 type UpdateUserRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"` // 用户ID（路径参数）
-	Nickname      string                  `protobuf:"bytes,2,opt,name=nickname,proto3" json:"nickname,omitempty"`
-	Email         string                  `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
-	Phone         string                  `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
-	Avatar        string                  `protobuf:"bytes,5,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	RoleId        uint64                  `protobuf:"varint,6,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
-	Status        int32                   `protobuf:"varint,7,opt,name=status,proto3" json:"status,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"` // 用户ID（路径参数）
+	Nickname string `protobuf:"bytes,2,opt,name=nickname,proto3" json:"nickname,omitempty" form:"nickname" uri:"nickname"`
+	Email string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty" form:"email" uri:"email"`
+	Phone string `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty" form:"phone" uri:"phone"`
+	Avatar string `protobuf:"bytes,5,opt,name=avatar,proto3" json:"avatar,omitempty" form:"avatar" uri:"avatar"`
+	RoleId uint64 `protobuf:"varint,6,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty" form:"role_id" uri:"role_id"`
+	Status int32 `protobuf:"varint,7,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -472,8 +472,8 @@ func (x *UpdateUserRequest) GetStatus() int32 {
 
 type UpdateUserResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -525,7 +525,7 @@ func (x *UpdateUserResponse) GetMessage() string {
 // 用户详情请求
 type GetUserRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"` // 用户ID（路径参数）
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"` // 用户ID（路径参数）
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -569,9 +569,9 @@ func (x *GetUserRequest) GetId() uint64 {
 
 type GetUserResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *UserInfo               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *UserInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -630,7 +630,7 @@ func (x *GetUserResponse) GetData() *UserInfo {
 // 删除用户请求
 type DeleteUserRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"` // 用户ID（路径参数）
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"` // 用户ID（路径参数）
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -674,8 +674,8 @@ func (x *DeleteUserRequest) GetId() uint64 {
 
 type DeleteUserResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -727,10 +727,10 @@ func (x *DeleteUserResponse) GetMessage() string {
 // 用户列表请求
 type ListUserRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Page          int32                   `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`                         // 页码，默认1
-	PageSize      int32                   `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"` // 每页数量，默认10
-	Keyword       string                  `protobuf:"bytes,3,opt,name=keyword,proto3" json:"keyword,omitempty"`                    // 搜索关键词
-	Status        int32                   `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`                     // 状态筛选
+	Page int32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty" form:"page" uri:"page"`                         // 页码，默认1
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty" form:"page_size" uri:"page_size"` // 每页数量，默认10
+	Keyword string `protobuf:"bytes,3,opt,name=keyword,proto3" json:"keyword,omitempty" form:"keyword" uri:"keyword"`                    // 搜索关键词
+	Status int32 `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`                     // 状态筛选
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -795,9 +795,9 @@ func (x *ListUserRequest) GetStatus() int32 {
 
 type ListUserResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *ListUserData           `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *ListUserData `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -855,8 +855,8 @@ func (x *ListUserResponse) GetData() *ListUserData {
 
 type ListUserData struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	List          []*UserInfo             `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	PageInfo      *PageInfo               `protobuf:"bytes,2,opt,name=page_info,json=pageInfo,proto3" json:"page_info,omitempty"`
+	List []*UserInfo `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty" form:"list" uri:"list"`
+	PageInfo *PageInfo `protobuf:"bytes,2,opt,name=page_info,json=pageInfo,proto3" json:"page_info,omitempty" form:"page_info" uri:"page_info"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -908,8 +908,8 @@ func (x *ListUserData) GetPageInfo() *PageInfo {
 // 登录请求
 type LoginRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Username      string                  `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	Password      string                  `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty" form:"username" uri:"username"`
+	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" form:"password" uri:"password"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -960,9 +960,9 @@ func (x *LoginRequest) GetPassword() string {
 
 type LoginResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *LoginData              `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *LoginData `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1020,9 +1020,9 @@ func (x *LoginResponse) GetData() *LoginData {
 
 type LoginData struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Token         string                  `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	ExpiresAt     int64                   `protobuf:"varint,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"` // 过期时间戳
-	User          *UserInfo               `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`
+	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty" form:"token" uri:"token"`
+	ExpiresAt int64 `protobuf:"varint,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty" form:"expires_at" uri:"expires_at"` // 过期时间戳
+	User *UserInfo `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty" form:"user" uri:"user"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1081,8 +1081,8 @@ func (x *LoginData) GetUser() *UserInfo {
 // 修改密码请求
 type UpdatePasswordRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	OldPassword   string                  `protobuf:"bytes,1,opt,name=old_password,json=oldPassword,proto3" json:"old_password,omitempty"`
-	NewPassword   string                  `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	OldPassword string `protobuf:"bytes,1,opt,name=old_password,json=oldPassword,proto3" json:"old_password,omitempty" form:"old_password" uri:"old_password"`
+	NewPassword string `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty" form:"new_password" uri:"new_password"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1133,8 +1133,8 @@ func (x *UpdatePasswordRequest) GetNewPassword() string {
 
 type UpdatePasswordResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1186,16 +1186,16 @@ func (x *UpdatePasswordResponse) GetMessage() string {
 // 用户信息（响应数据）
 type UserInfo struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Username      string                  `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
-	Nickname      string                  `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty"`
-	Email         string                  `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	Phone         string                  `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty"`
-	Avatar        string                  `protobuf:"bytes,6,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	Role          *RoleInfo               `protobuf:"bytes,7,opt,name=role,proto3" json:"role,omitempty"` // 角色信息
-	Status        int32                   `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty"`
-	LastLoginTime string                  `protobuf:"bytes,9,opt,name=last_login_time,json=lastLoginTime,proto3" json:"last_login_time,omitempty"` // ISO 8601 格式
-	CreatedAt     string                  `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
+	Username string `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty" form:"username" uri:"username"`
+	Nickname string `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty" form:"nickname" uri:"nickname"`
+	Email string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty" form:"email" uri:"email"`
+	Phone string `protobuf:"bytes,5,opt,name=phone,proto3" json:"phone,omitempty" form:"phone" uri:"phone"`
+	Avatar string `protobuf:"bytes,6,opt,name=avatar,proto3" json:"avatar,omitempty" form:"avatar" uri:"avatar"`
+	Role *RoleInfo `protobuf:"bytes,7,opt,name=role,proto3" json:"role,omitempty" form:"role" uri:"role"` // 角色信息
+	Status int32 `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
+	LastLoginTime string `protobuf:"bytes,9,opt,name=last_login_time,json=lastLoginTime,proto3" json:"last_login_time,omitempty" form:"last_login_time" uri:"last_login_time"` // ISO 8601 格式
+	CreatedAt string `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty" form:"created_at" uri:"created_at"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1302,12 +1302,12 @@ func (x *UserInfo) GetCreatedAt() string {
 
 type CreateRoleRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	RoleName      string                  `protobuf:"bytes,1,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
-	RoleCode      string                  `protobuf:"bytes,2,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"`
-	Description   string                  `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	Status        int32                   `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`
-	SortOrder     int32                   `protobuf:"varint,5,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	MenuIds       []uint64                `protobuf:"varint,6,rep,packed,name=menu_ids,json=menuIds,proto3" json:"menu_ids,omitempty"` // 菜单权限ID列表
+	RoleName string `protobuf:"bytes,1,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty" form:"role_name" uri:"role_name"`
+	RoleCode string `protobuf:"bytes,2,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty" form:"role_code" uri:"role_code"`
+	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty" form:"description" uri:"description"`
+	Status int32 `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
+	SortOrder int32 `protobuf:"varint,5,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty" form:"sort_order" uri:"sort_order"`
+	MenuIds []uint64 `protobuf:"varint,6,rep,packed,name=menu_ids,json=menuIds,proto3" json:"menu_ids,omitempty" form:"menu_ids" uri:"menu_ids"` // 菜单权限ID列表
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1386,9 +1386,9 @@ func (x *CreateRoleRequest) GetMenuIds() []uint64 {
 
 type CreateRoleResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *RoleInfo               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *RoleInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1446,13 +1446,13 @@ func (x *CreateRoleResponse) GetData() *RoleInfo {
 
 type UpdateRoleRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	RoleName      string                  `protobuf:"bytes,2,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
-	RoleCode      string                  `protobuf:"bytes,3,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"`
-	Description   string                  `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
-	Status        int32                   `protobuf:"varint,5,opt,name=status,proto3" json:"status,omitempty"`
-	SortOrder     int32                   `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	MenuIds       []uint64                `protobuf:"varint,7,rep,packed,name=menu_ids,json=menuIds,proto3" json:"menu_ids,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
+	RoleName string `protobuf:"bytes,2,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty" form:"role_name" uri:"role_name"`
+	RoleCode string `protobuf:"bytes,3,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty" form:"role_code" uri:"role_code"`
+	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty" form:"description" uri:"description"`
+	Status int32 `protobuf:"varint,5,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
+	SortOrder int32 `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty" form:"sort_order" uri:"sort_order"`
+	MenuIds []uint64 `protobuf:"varint,7,rep,packed,name=menu_ids,json=menuIds,proto3" json:"menu_ids,omitempty" form:"menu_ids" uri:"menu_ids"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1538,8 +1538,8 @@ func (x *UpdateRoleRequest) GetMenuIds() []uint64 {
 
 type UpdateRoleResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1590,7 +1590,7 @@ func (x *UpdateRoleResponse) GetMessage() string {
 
 type GetRoleRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1634,9 +1634,9 @@ func (x *GetRoleRequest) GetId() uint64 {
 
 type GetRoleResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *RoleInfo               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *RoleInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1694,7 +1694,7 @@ func (x *GetRoleResponse) GetData() *RoleInfo {
 
 type DeleteRoleRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1738,8 +1738,8 @@ func (x *DeleteRoleRequest) GetId() uint64 {
 
 type DeleteRoleResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1790,9 +1790,9 @@ func (x *DeleteRoleResponse) GetMessage() string {
 
 type ListRoleRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Page          int32                   `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32                   `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	Status        int32                   `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`
+	Page int32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty" form:"page" uri:"page"`
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty" form:"page_size" uri:"page_size"`
+	Status int32 `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1850,9 +1850,9 @@ func (x *ListRoleRequest) GetStatus() int32 {
 
 type ListRoleResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *ListRoleData           `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *ListRoleData `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1910,8 +1910,8 @@ func (x *ListRoleResponse) GetData() *ListRoleData {
 
 type ListRoleData struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	List          []*RoleInfo             `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	PageInfo      *PageInfo               `protobuf:"bytes,2,opt,name=page_info,json=pageInfo,proto3" json:"page_info,omitempty"`
+	List []*RoleInfo `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty" form:"list" uri:"list"`
+	PageInfo *PageInfo `protobuf:"bytes,2,opt,name=page_info,json=pageInfo,proto3" json:"page_info,omitempty" form:"page_info" uri:"page_info"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -1962,9 +1962,9 @@ func (x *ListRoleData) GetPageInfo() *PageInfo {
 
 type GetAllRoleResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          []*RoleInfo             `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data []*RoleInfo `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2023,8 +2023,8 @@ func (x *GetAllRoleResponse) GetData() []*RoleInfo {
 // 分配菜单权限
 type AssignMenusRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	RoleId        uint64                  `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
-	MenuIds       []uint64                `protobuf:"varint,2,rep,packed,name=menu_ids,json=menuIds,proto3" json:"menu_ids,omitempty"`
+	RoleId uint64 `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty" form:"role_id" uri:"role_id"`
+	MenuIds []uint64 `protobuf:"varint,2,rep,packed,name=menu_ids,json=menuIds,proto3" json:"menu_ids,omitempty" form:"menu_ids" uri:"menu_ids"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2075,8 +2075,8 @@ func (x *AssignMenusRequest) GetMenuIds() []uint64 {
 
 type AssignMenusResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2127,7 +2127,7 @@ func (x *AssignMenusResponse) GetMessage() string {
 
 type GetRoleMenusRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	RoleId        uint64                  `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	RoleId uint64 `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty" form:"role_id" uri:"role_id"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2171,9 +2171,9 @@ func (x *GetRoleMenusRequest) GetRoleId() uint64 {
 
 type GetRoleMenusResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          []*MenuInfo             `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data []*MenuInfo `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2232,14 +2232,14 @@ func (x *GetRoleMenusResponse) GetData() []*MenuInfo {
 // 角色信息
 type RoleInfo struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	RoleName      string                  `protobuf:"bytes,2,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty"`
-	RoleCode      string                  `protobuf:"bytes,3,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"`
-	Description   string                  `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
-	Status        int32                   `protobuf:"varint,5,opt,name=status,proto3" json:"status,omitempty"`
-	SortOrder     int32                   `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Menus         []*MenuInfo             `protobuf:"bytes,7,rep,name=menus,proto3" json:"menus,omitempty"`
-	CreatedAt     string                  `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
+	RoleName string `protobuf:"bytes,2,opt,name=role_name,json=roleName,proto3" json:"role_name,omitempty" form:"role_name" uri:"role_name"`
+	RoleCode string `protobuf:"bytes,3,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty" form:"role_code" uri:"role_code"`
+	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty" form:"description" uri:"description"`
+	Status int32 `protobuf:"varint,5,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
+	SortOrder int32 `protobuf:"varint,6,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty" form:"sort_order" uri:"sort_order"`
+	Menus []*MenuInfo `protobuf:"bytes,7,rep,name=menus,proto3" json:"menus,omitempty" form:"menus" uri:"menus"`
+	CreatedAt string `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty" form:"created_at" uri:"created_at"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2332,20 +2332,20 @@ func (x *RoleInfo) GetCreatedAt() string {
 
 type CreateMenuRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	ParentId      uint64                  `protobuf:"varint,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	MenuName      string                  `protobuf:"bytes,2,opt,name=menu_name,json=menuName,proto3" json:"menu_name,omitempty"`
-	MenuCode      string                  `protobuf:"bytes,3,opt,name=menu_code,json=menuCode,proto3" json:"menu_code,omitempty"`
-	Path          string                  `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`
-	Component     string                  `protobuf:"bytes,5,opt,name=component,proto3" json:"component,omitempty"`
-	Icon          string                  `protobuf:"bytes,6,opt,name=icon,proto3" json:"icon,omitempty"`
-	MenuType      int32                   `protobuf:"varint,7,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty"` // 1=目录 2=菜单 3=按钮
-	Permission    string                  `protobuf:"bytes,8,opt,name=permission,proto3" json:"permission,omitempty"`
-	SortOrder     int32                   `protobuf:"varint,9,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Status        int32                   `protobuf:"varint,10,opt,name=status,proto3" json:"status,omitempty"`
-	IsHidden      bool                    `protobuf:"varint,11,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty"`
-	IsExternal    bool                    `protobuf:"varint,12,opt,name=is_external,json=isExternal,proto3" json:"is_external,omitempty"`
-	ExternalLink  string                  `protobuf:"bytes,13,opt,name=external_link,json=externalLink,proto3" json:"external_link,omitempty"`
-	KeepAlive     bool                    `protobuf:"varint,14,opt,name=keep_alive,json=keepAlive,proto3" json:"keep_alive,omitempty"`
+	ParentId uint64 `protobuf:"varint,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty" form:"parent_id" uri:"parent_id"`
+	MenuName string `protobuf:"bytes,2,opt,name=menu_name,json=menuName,proto3" json:"menu_name,omitempty" form:"menu_name" uri:"menu_name"`
+	MenuCode string `protobuf:"bytes,3,opt,name=menu_code,json=menuCode,proto3" json:"menu_code,omitempty" form:"menu_code" uri:"menu_code"`
+	Path string `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty" form:"path" uri:"path"`
+	Component string `protobuf:"bytes,5,opt,name=component,proto3" json:"component,omitempty" form:"component" uri:"component"`
+	Icon string `protobuf:"bytes,6,opt,name=icon,proto3" json:"icon,omitempty" form:"icon" uri:"icon"`
+	MenuType int32 `protobuf:"varint,7,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty" form:"menu_type" uri:"menu_type"` // 1=目录 2=菜单 3=按钮
+	Permission string `protobuf:"bytes,8,opt,name=permission,proto3" json:"permission,omitempty" form:"permission" uri:"permission"`
+	SortOrder int32 `protobuf:"varint,9,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty" form:"sort_order" uri:"sort_order"`
+	Status int32 `protobuf:"varint,10,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
+	IsHidden bool `protobuf:"varint,11,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty" form:"is_hidden" uri:"is_hidden"`
+	IsExternal bool `protobuf:"varint,12,opt,name=is_external,json=isExternal,proto3" json:"is_external,omitempty" form:"is_external" uri:"is_external"`
+	ExternalLink string `protobuf:"bytes,13,opt,name=external_link,json=externalLink,proto3" json:"external_link,omitempty" form:"external_link" uri:"external_link"`
+	KeepAlive bool `protobuf:"varint,14,opt,name=keep_alive,json=keepAlive,proto3" json:"keep_alive,omitempty" form:"keep_alive" uri:"keep_alive"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2480,9 +2480,9 @@ func (x *CreateMenuRequest) GetKeepAlive() bool {
 
 type CreateMenuResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *MenuInfo               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *MenuInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2540,21 +2540,21 @@ func (x *CreateMenuResponse) GetData() *MenuInfo {
 
 type UpdateMenuRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	ParentId      uint64                  `protobuf:"varint,2,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	MenuName      string                  `protobuf:"bytes,3,opt,name=menu_name,json=menuName,proto3" json:"menu_name,omitempty"`
-	MenuCode      string                  `protobuf:"bytes,4,opt,name=menu_code,json=menuCode,proto3" json:"menu_code,omitempty"`
-	Path          string                  `protobuf:"bytes,5,opt,name=path,proto3" json:"path,omitempty"`
-	Component     string                  `protobuf:"bytes,6,opt,name=component,proto3" json:"component,omitempty"`
-	Icon          string                  `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty"`
-	MenuType      int32                   `protobuf:"varint,8,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty"`
-	Permission    string                  `protobuf:"bytes,9,opt,name=permission,proto3" json:"permission,omitempty"`
-	SortOrder     int32                   `protobuf:"varint,10,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Status        int32                   `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
-	IsHidden      bool                    `protobuf:"varint,12,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty"`
-	IsExternal    bool                    `protobuf:"varint,13,opt,name=is_external,json=isExternal,proto3" json:"is_external,omitempty"`
-	ExternalLink  string                  `protobuf:"bytes,14,opt,name=external_link,json=externalLink,proto3" json:"external_link,omitempty"`
-	KeepAlive     bool                    `protobuf:"varint,15,opt,name=keep_alive,json=keepAlive,proto3" json:"keep_alive,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
+	ParentId uint64 `protobuf:"varint,2,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty" form:"parent_id" uri:"parent_id"`
+	MenuName string `protobuf:"bytes,3,opt,name=menu_name,json=menuName,proto3" json:"menu_name,omitempty" form:"menu_name" uri:"menu_name"`
+	MenuCode string `protobuf:"bytes,4,opt,name=menu_code,json=menuCode,proto3" json:"menu_code,omitempty" form:"menu_code" uri:"menu_code"`
+	Path string `protobuf:"bytes,5,opt,name=path,proto3" json:"path,omitempty" form:"path" uri:"path"`
+	Component string `protobuf:"bytes,6,opt,name=component,proto3" json:"component,omitempty" form:"component" uri:"component"`
+	Icon string `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty" form:"icon" uri:"icon"`
+	MenuType int32 `protobuf:"varint,8,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty" form:"menu_type" uri:"menu_type"`
+	Permission string `protobuf:"bytes,9,opt,name=permission,proto3" json:"permission,omitempty" form:"permission" uri:"permission"`
+	SortOrder int32 `protobuf:"varint,10,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty" form:"sort_order" uri:"sort_order"`
+	Status int32 `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
+	IsHidden bool `protobuf:"varint,12,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty" form:"is_hidden" uri:"is_hidden"`
+	IsExternal bool `protobuf:"varint,13,opt,name=is_external,json=isExternal,proto3" json:"is_external,omitempty" form:"is_external" uri:"is_external"`
+	ExternalLink string `protobuf:"bytes,14,opt,name=external_link,json=externalLink,proto3" json:"external_link,omitempty" form:"external_link" uri:"external_link"`
+	KeepAlive bool `protobuf:"varint,15,opt,name=keep_alive,json=keepAlive,proto3" json:"keep_alive,omitempty" form:"keep_alive" uri:"keep_alive"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2696,8 +2696,8 @@ func (x *UpdateMenuRequest) GetKeepAlive() bool {
 
 type UpdateMenuResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2748,7 +2748,7 @@ func (x *UpdateMenuResponse) GetMessage() string {
 
 type GetMenuRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2792,9 +2792,9 @@ func (x *GetMenuRequest) GetId() uint64 {
 
 type GetMenuResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *MenuInfo               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *MenuInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2852,7 +2852,7 @@ func (x *GetMenuResponse) GetData() *MenuInfo {
 
 type DeleteMenuRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2896,8 +2896,8 @@ func (x *DeleteMenuRequest) GetId() uint64 {
 
 type DeleteMenuResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -2948,8 +2948,8 @@ func (x *DeleteMenuResponse) GetMessage() string {
 
 type ListMenuRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	MenuType      int32                   `protobuf:"varint,1,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty"`
-	Status        int32                   `protobuf:"varint,2,opt,name=status,proto3" json:"status,omitempty"`
+	MenuType int32 `protobuf:"varint,1,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty" form:"menu_type" uri:"menu_type"`
+	Status int32 `protobuf:"varint,2,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3000,9 +3000,9 @@ func (x *ListMenuRequest) GetStatus() int32 {
 
 type ListMenuResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          []*MenuInfo             `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data []*MenuInfo `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3060,9 +3060,9 @@ func (x *ListMenuResponse) GetData() []*MenuInfo {
 
 type GetMenuTreeResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          []*MenuInfo             `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data []*MenuInfo `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3121,23 +3121,23 @@ func (x *GetMenuTreeResponse) GetData() []*MenuInfo {
 // 菜单信息
 type MenuInfo struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Id            uint64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	ParentId      uint64                  `protobuf:"varint,2,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	MenuName      string                  `protobuf:"bytes,3,opt,name=menu_name,json=menuName,proto3" json:"menu_name,omitempty"`
-	MenuCode      string                  `protobuf:"bytes,4,opt,name=menu_code,json=menuCode,proto3" json:"menu_code,omitempty"`
-	Path          string                  `protobuf:"bytes,5,opt,name=path,proto3" json:"path,omitempty"`
-	Component     string                  `protobuf:"bytes,6,opt,name=component,proto3" json:"component,omitempty"`
-	Icon          string                  `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty"`
-	MenuType      int32                   `protobuf:"varint,8,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty"`
-	Permission    string                  `protobuf:"bytes,9,opt,name=permission,proto3" json:"permission,omitempty"`
-	SortOrder     int32                   `protobuf:"varint,10,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Status        int32                   `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
-	IsHidden      bool                    `protobuf:"varint,12,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty"`
-	IsExternal    bool                    `protobuf:"varint,13,opt,name=is_external,json=isExternal,proto3" json:"is_external,omitempty"`
-	ExternalLink  string                  `protobuf:"bytes,14,opt,name=external_link,json=externalLink,proto3" json:"external_link,omitempty"`
-	KeepAlive     bool                    `protobuf:"varint,15,opt,name=keep_alive,json=keepAlive,proto3" json:"keep_alive,omitempty"`
-	Children      []*MenuInfo             `protobuf:"bytes,16,rep,name=children,proto3" json:"children,omitempty"`
-	CreatedAt     string                  `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty" form:"id" uri:"id"`
+	ParentId uint64 `protobuf:"varint,2,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty" form:"parent_id" uri:"parent_id"`
+	MenuName string `protobuf:"bytes,3,opt,name=menu_name,json=menuName,proto3" json:"menu_name,omitempty" form:"menu_name" uri:"menu_name"`
+	MenuCode string `protobuf:"bytes,4,opt,name=menu_code,json=menuCode,proto3" json:"menu_code,omitempty" form:"menu_code" uri:"menu_code"`
+	Path string `protobuf:"bytes,5,opt,name=path,proto3" json:"path,omitempty" form:"path" uri:"path"`
+	Component string `protobuf:"bytes,6,opt,name=component,proto3" json:"component,omitempty" form:"component" uri:"component"`
+	Icon string `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty" form:"icon" uri:"icon"`
+	MenuType int32 `protobuf:"varint,8,opt,name=menu_type,json=menuType,proto3" json:"menu_type,omitempty" form:"menu_type" uri:"menu_type"`
+	Permission string `protobuf:"bytes,9,opt,name=permission,proto3" json:"permission,omitempty" form:"permission" uri:"permission"`
+	SortOrder int32 `protobuf:"varint,10,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty" form:"sort_order" uri:"sort_order"`
+	Status int32 `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty" form:"status" uri:"status"`
+	IsHidden bool `protobuf:"varint,12,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty" form:"is_hidden" uri:"is_hidden"`
+	IsExternal bool `protobuf:"varint,13,opt,name=is_external,json=isExternal,proto3" json:"is_external,omitempty" form:"is_external" uri:"is_external"`
+	ExternalLink string `protobuf:"bytes,14,opt,name=external_link,json=externalLink,proto3" json:"external_link,omitempty" form:"external_link" uri:"external_link"`
+	KeepAlive bool `protobuf:"varint,15,opt,name=keep_alive,json=keepAlive,proto3" json:"keep_alive,omitempty" form:"keep_alive" uri:"keep_alive"`
+	Children []*MenuInfo `protobuf:"bytes,16,rep,name=children,proto3" json:"children,omitempty" form:"children" uri:"children"`
+	CreatedAt string `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty" form:"created_at" uri:"created_at"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3293,9 +3293,9 @@ func (x *MenuInfo) GetCreatedAt() string {
 
 type GetUserInfoResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *UserInfo               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *UserInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3353,9 +3353,9 @@ func (x *GetUserInfoResponse) GetData() *UserInfo {
 
 type GetUserMenusResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *UserMenusData          `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *UserMenusData `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3413,8 +3413,8 @@ func (x *GetUserMenusResponse) GetData() *UserMenusData {
 
 type UserMenusData struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Menus         []*MenuInfo             `protobuf:"bytes,1,rep,name=menus,proto3" json:"menus,omitempty"`
-	Permissions   []string                `protobuf:"bytes,2,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	Menus []*MenuInfo `protobuf:"bytes,1,rep,name=menus,proto3" json:"menus,omitempty" form:"menus" uri:"menus"`
+	Permissions []string `protobuf:"bytes,2,rep,name=permissions,proto3" json:"permissions,omitempty" form:"permissions" uri:"permissions"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3465,8 +3465,8 @@ func (x *UserMenusData) GetPermissions() []string {
 
 type UploadFileRequest struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	File          []byte                  `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
-	Filename      string                  `protobuf:"bytes,2,opt,name=filename,proto3" json:"filename,omitempty"`
+	File []byte `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty" form:"file" uri:"file"`
+	Filename string `protobuf:"bytes,2,opt,name=filename,proto3" json:"filename,omitempty" form:"filename" uri:"filename"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3517,9 +3517,9 @@ func (x *UploadFileRequest) GetFilename() string {
 
 type UploadFileResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Code          int32                   `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
-	Message       string                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Data          *FileData               `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Code int32 `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty" form:"code" uri:"code"`
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty" form:"message" uri:"message"`
+	Data *FileData `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty" form:"data" uri:"data"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }
@@ -3577,9 +3577,9 @@ func (x *UploadFileResponse) GetData() *FileData {
 
 type FileData struct {
 	state         protoimpl.MessageState  `protogen:"open.v1" json:"state"`
-	Url           string                  `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
-	Filename      string                  `protobuf:"bytes,2,opt,name=filename,proto3" json:"filename,omitempty"`
-	Size          int64                   `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`
+	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty" form:"url" uri:"url"`
+	Filename string `protobuf:"bytes,2,opt,name=filename,proto3" json:"filename,omitempty" form:"filename" uri:"filename"`
+	Size int64 `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty" form:"size" uri:"size"`
 	unknownFields protoimpl.UnknownFields `json:"unknownFields"`
 	sizeCache     protoimpl.SizeCache     `json:"sizeCache"`
 }

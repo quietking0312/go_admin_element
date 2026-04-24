@@ -151,12 +151,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 
 // GetProfile 获取当前用户信息
 func (h *UserHandler) GetProfile(c *gin.Context) {
-	userID := uint64(0)
-	if uid, exists := c.Get(define.ContextKeyUserID); exists {
-		if id, ok := uid.(uint64); ok {
-			userID = id
-		}
-	}
+	userID := define.MustSessionFromGin(c).UserID
 
 	user, err := h.service.GetByID(c.Request.Context(), userID)
 	if err != nil {
@@ -175,12 +170,7 @@ func (h *UserHandler) UpdatePassword(c *gin.Context) {
 		return
 	}
 
-	userID := uint64(0)
-	if uid, exists := c.Get(define.ContextKeyUserID); exists {
-		if id, ok := uid.(uint64); ok {
-			userID = id
-		}
-	}
+	userID := define.MustSessionFromGin(c).UserID
 
 	if err := h.service.UpdatePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {
 		utils.JSON(c, http.StatusBadRequest, int(pb.ResponseCode_CODE_ERROR), err.Error())

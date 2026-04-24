@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"admin_server/internal/define"
 )
 
 const (
@@ -25,15 +27,8 @@ var (
 	ErrTokenExpired = errors.New("token expired")
 )
 
-// CustomClaims 自定义 JWT Claims
-type CustomClaims struct {
-	UserID      uint64   `json:"user_id"`
-	Username    string   `json:"username"`
-	RoleID      uint64   `json:"role_id"`
-	Roles       []string `json:"roles"`
-	Permissions []string `json:"permissions"`
-	jwt.RegisteredClaims
-}
+// CustomClaims 是 define.CustomClaims 的别名，保持向后兼容
+type CustomClaims = define.CustomClaims
 
 // JWTUtil JWT 工具结构体
 type JWTUtil struct {

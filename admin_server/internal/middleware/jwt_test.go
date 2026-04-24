@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"admin_server/internal/define"
 	"admin_server/internal/utils"
 	"net/http"
 	"net/http/httptest"
@@ -64,10 +65,11 @@ func TestJWTAuth(t *testing.T) {
 		router := gin.New()
 		router.Use(JWTAuth())
 		router.GET("/test", func(c *gin.Context) {
-			assert.Equal(t, uint64(1), GetUserID(c))
-			assert.Equal(t, "admin", GetUsername(c))
-			assert.Equal(t, uint64(1), GetRoleID(c))
-			assert.True(t, HasRole(c, "admin"))
+			s := define.MustSessionFromGin(c)
+			assert.Equal(t, uint64(1), s.UserID)
+			assert.Equal(t, "admin", s.Username)
+			assert.Equal(t, uint64(1), s.RoleID)
+			assert.True(t, s.HasRole("admin"))
 			c.String(200, "ok")
 		})
 

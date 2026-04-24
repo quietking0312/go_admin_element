@@ -10,23 +10,13 @@ import (
 // RequirePermission 检查用户是否有指定权限
 func RequirePermission(permission string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 从上下文中获取用户权限列表
-		permissions, exists := c.Get(define.ContextKeyPermissions)
-		if !exists {
+		// 从 Session 中获取用户权限列表
+		s := define.MustSessionFromGin(c)
+		perms := s.Permissions
+		if len(perms) == 0 {
 			c.JSON(http.StatusForbidden, gin.H{
 				"code":    403,
 				"message": "没有权限执行此操作",
-			})
-			c.Abort()
-			return
-		}
-
-		// 检查权限
-		perms, ok := permissions.([]string)
-		if !ok {
-			c.JSON(http.StatusForbidden, gin.H{
-				"code":    403,
-				"message": "权限信息格式错误",
 			})
 			c.Abort()
 			return
@@ -57,22 +47,13 @@ func RequirePermission(permission string) gin.HandlerFunc {
 // RequireAnyPermission 检查用户是否有任意一个指定权限
 func RequireAnyPermission(permissions ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 从上下文中获取用户权限列表
-		userPerms, exists := c.Get(define.ContextKeyPermissions)
-		if !exists {
+		// 从 Session 中获取用户权限列表
+		s := define.MustSessionFromGin(c)
+		perms := s.Permissions
+		if len(perms) == 0 {
 			c.JSON(http.StatusForbidden, gin.H{
 				"code":    403,
 				"message": "没有权限执行此操作",
-			})
-			c.Abort()
-			return
-		}
-
-		perms, ok := userPerms.([]string)
-		if !ok {
-			c.JSON(http.StatusForbidden, gin.H{
-				"code":    403,
-				"message": "权限信息格式错误",
 			})
 			c.Abort()
 			return
@@ -113,22 +94,13 @@ func RequireAnyPermission(permissions ...string) gin.HandlerFunc {
 // RequireRole 检查用户是否有指定角色
 func RequireRole(role string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 从上下文中获取用户角色列表
-		roles, exists := c.Get(define.ContextKeyRoles)
-		if !exists {
+		// 从 Session 中获取用户角色列表
+		s := define.MustSessionFromGin(c)
+		userRoles := s.Roles
+		if len(userRoles) == 0 {
 			c.JSON(http.StatusForbidden, gin.H{
 				"code":    403,
 				"message": "没有权限执行此操作",
-			})
-			c.Abort()
-			return
-		}
-
-		userRoles, ok := roles.([]string)
-		if !ok {
-			c.JSON(http.StatusForbidden, gin.H{
-				"code":    403,
-				"message": "角色信息格式错误",
 			})
 			c.Abort()
 			return

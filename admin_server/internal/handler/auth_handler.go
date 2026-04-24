@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"admin_server/internal/middleware"
+	"admin_server/internal/define"
 	"admin_server/internal/service"
 	"net/http"
 
@@ -27,8 +27,8 @@ func NewAuthHandler() *AuthHandler {
 
 // GetUserInfo 获取当前登录用户信息
 func (h *AuthHandler) GetUserInfo(c *gin.Context) {
-	// 从 JWT 上下文中获取用户ID
-	userID := middleware.GetUserID(c)
+	// 从 Session 中获取用户ID
+	userID := define.MustSessionFromGin(c).UserID
 	if userID == 0 {
 		utils.Unauthorized(c, "未登录或登录已过期")
 		return
@@ -66,8 +66,8 @@ func (h *AuthHandler) GetUserInfo(c *gin.Context) {
 
 // GetUserMenus 获取当前登录用户的菜单和权限
 func (h *AuthHandler) GetUserMenus(c *gin.Context) {
-	// 从 JWT 上下文中获取角色ID
-	roleID := middleware.GetRoleID(c)
+	// 从 Session 中获取角色ID
+	roleID := define.MustSessionFromGin(c).RoleID
 	if roleID == 0 {
 		// 如果没有角色ID，返回空数据
 		utils.SuccessWithMessage(c, "获取成功", gin.H{

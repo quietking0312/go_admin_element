@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"admin_server/internal/define"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -264,10 +266,9 @@ func CtxLogger(c *gin.Context) *zap.Logger {
 	if c == nil {
 		return base
 	}
-	if v, exists := c.Get("request_id"); exists {
-		if id, ok := v.(string); ok && id != "" {
-			return base.With(zap.String("request_id", id))
-		}
+	id := define.MustSessionFromGin(c).RequestID
+	if id != "" {
+		return base.With(zap.String("request_id", id))
 	}
 	return base
 }

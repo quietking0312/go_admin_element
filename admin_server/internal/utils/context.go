@@ -2,28 +2,26 @@ package utils
 
 import (
 	"context"
+	"net/http"
 
 	"admin_server/internal/define"
 
 	"github.com/gin-gonic/gin"
 )
 
-// WithRequestID 将 request_id 添加到 context
+// WithRequestID 将 request_id 添加到 context（基于 Session）
 func WithRequestID(ctx context.Context, requestID string) context.Context {
-	return context.WithValue(ctx, define.ContextKeyRequestID, requestID)
+	s := define.MustSessionFromContext(ctx)
+	s.RequestID = requestID
+	return define.NewSessionContext(ctx, s)
 }
 
-// GetRequestID 从 context 中获取 request_id
+// GetRequestID 从 context 中获取 request_id（基于 Session）
 func GetRequestID(ctx context.Context) string {
 	if ctx == nil {
 		return ""
 	}
-	if v := ctx.Value(define.ContextKeyRequestID); v != nil {
-		if id, ok := v.(string); ok {
-			return id
-		}
-	}
-	return ""
+	return define.MustSessionFromContext(ctx).RequestID
 }
 
 // WithGinContext 将 gin.Context 添加到标准 context
@@ -44,47 +42,62 @@ func GetGinContext(ctx context.Context) *gin.Context {
 	return nil
 }
 
-// NewContextFromGin 从 gin.Context 创建标准 context，包含 request_id
+// NewContextFromGin 从 gin.Context 创建标准 context，包含 Session
 func NewContextFromGin(c *gin.Context) context.Context {
 	if c == nil {
 		return context.Background()
 	}
 
-	// 从 gin context 获取 request_id
-	var requestID string
-	if v, exists := c.Get(define.ContextKeyRequestID.String()); exists {
-		if id, ok := v.(string); ok {
-			requestID = id
-		}
-	}
-
-	// 创建标准 context 并注入 request_id
+	s := define.MustSessionFromGin(c)
 	ctx := context.Background()
-	if requestID != "" {
-		ctx = WithRequestID(ctx, requestID)
-	}
-
-	// 将 gin context 也存入，以备不时之需
+	ctx = define.NewSessionContext(ctx, s)
 	ctx = WithGinContext(ctx, c)
 
 	return ctx
 }
 
-// WithRequestParams 将请求参数存入 context
+// WithRequestParams 将请求参数存入 context（基于 Session）
 func WithRequestParams(ctx context.Context, params interface{}) context.Context {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return context.WithValue(ctx, define.ContextKeyRequestParams, params)
+	s := define.MustSessionFromContext(ctx)
+	s.Params = params
+	return define.NewSessionContext(ctx, s)
 }
 
-// GetRequestParams 从 context 获取请求参数
+// GetRequestParams 从 context 获取请求参数（基于 Session）
 func GetRequestParams(ctx context.Context) interface{} {
 	if ctx == nil {
 		return nil
 	}
-	if v := ctx.Value(define.ContextKeyRequestParams); v != nil {
-		return v
+	return define.MustSessionFromContext(ctx).Params
+}
+
+// SetSession 将 Session 同时挂载到 gin.Context 和标准 context，
+// 并同步到 gin.Context 的 Key-Value 存储以保持向后兼容。
+func SetSession(c *gin.Context, s *define.Session) {
+	if c == nil || s == nil {
+		return
 	}
-	return nil
+	if c.Request == nil {
+		c.Request = &http.Request{}
+	}
+	c.Request = c.Request.WithContext(define.NewSessionContext(c.Request.Context(), s))
+	// 同步到 gin.Context，保持向后兼容
+	c.Set(define.ContextKeyRequestID, s.RequestID)
+	c.Set(define.ContextKeyUserID, s.UserID)
+	c.Set(define.ContextKeyUsername, s.Username)
+	c.Set(define.ContextKeyRoleID, s.RoleID)
+	c.Set(define.ContextKeyRoles, s.Roles)
+	c.Set(define.ContextKeyPermissions, s.Permissions)
+	c.Set(define.ContextKeyClaims, s.Claims)
+	if s.Params != nil {
+		c.Set(define.ContextKeyRequestParams, s.Params)
+	}
+}
+
+// GetSession 从 gin.Context 获取 Session 快捷方法
+func GetSession(c *gin.Context) *define.Session {
+	return define.MustSessionFromGin(c)
 }

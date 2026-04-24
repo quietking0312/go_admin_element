@@ -142,12 +142,7 @@ func (h *MenuHandler) GetTree(c *gin.Context) {
 
 // GetUserMenus 获取当前用户的菜单
 func (h *MenuHandler) GetUserMenus(c *gin.Context) {
-	roleID := uint64(0)
-	if rid, exists := c.Get(define.ContextKeyRoleID); exists {
-		if id, ok := rid.(uint64); ok {
-			roleID = id
-		}
-	}
+	roleID := define.MustSessionFromGin(c).RoleID
 	menus, err := h.service.GetUserMenuTree(c.Request.Context(), roleID)
 	if err != nil {
 		utils.InternalServerError(c, err.Error())
@@ -159,12 +154,7 @@ func (h *MenuHandler) GetUserMenus(c *gin.Context) {
 
 // GetUserPermissions 获取当前用户的权限
 func (h *MenuHandler) GetUserPermissions(c *gin.Context) {
-	roleID := uint64(0)
-	if rid, exists := c.Get(define.ContextKeyRoleID); exists {
-		if id, ok := rid.(uint64); ok {
-			roleID = id
-		}
-	}
+	roleID := define.MustSessionFromGin(c).RoleID
 	permissions, err := h.service.GetUserPermissions(c.Request.Context(), roleID)
 	if err != nil {
 		utils.InternalServerError(c, err.Error())
@@ -190,12 +180,7 @@ func (h *MenuHandler) CheckPermission(c *gin.Context) {
 		return
 	}
 
-	roleID := uint64(0)
-	if rid, exists := c.Get(define.ContextKeyRoleID); exists {
-		if id, ok := rid.(uint64); ok {
-			roleID = id
-		}
-	}
+	roleID := define.MustSessionFromGin(c).RoleID
 
 	has, err := h.service.CheckPermission(c.Request.Context(), roleID, req.Permission)
 	if err != nil {

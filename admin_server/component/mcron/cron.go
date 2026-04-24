@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"admin_server/component/mlog"
+	"admin_server/internal/define"
 
 	"github.com/robfig/cron/v3"
 	"go.uber.org/zap"
@@ -281,7 +282,10 @@ func (c *Cron) executeJob(entry *Entry) (err error) {
 	defer cancel()
 
 	// 添加 request_id 便于追踪
-	ctx = context.WithValue(ctx, "request_id", fmt.Sprintf("cron_%s_%d", entry.Name, start.Unix()))
+	s := &define.Session{
+		RequestID: fmt.Sprintf("cron_%s_%d", entry.Name, start.Unix()),
+	}
+	ctx = define.NewSessionContext(ctx, s)
 
 	// 记录开始日志
 	mlog.Info("job started",

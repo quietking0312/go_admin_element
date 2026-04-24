@@ -7,10 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"admin_server/internal/middleware"
 	"admin_server/internal/models/model"
 	"admin_server/internal/models/repo"
 	"admin_server/internal/router"
@@ -338,16 +338,20 @@ func TestMenuCRUD(t *testing.T) {
 func TestJWTContextHelpers(t *testing.T) {
 	t.Run("从 Context 获取用户信息", func(t *testing.T) {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
-		c.Set(define.ContextKeyUserID, uint64(100))
-		c.Set(define.ContextKeyUsername, "tester")
-		c.Set(define.ContextKeyRoleID, uint64(2))
-		c.Set(define.ContextKeyRoles, []string{"admin", "editor"})
+		s := &define.Session{
+			UserID:   uint64(100),
+			Username: "tester",
+			RoleID:   uint64(2),
+			Roles:    []string{"admin", "editor"},
+		}
+		utils.SetSession(c, s)
 
-		assert.Equal(t, uint64(100), middleware.GetUserID(c))
-		assert.Equal(t, "tester", middleware.GetUsername(c))
-		assert.Equal(t, uint64(2), middleware.GetRoleID(c))
-		assert.True(t, middleware.HasRole(c, "admin"))
-		assert.True(t, middleware.HasAnyRole(c, "admin", "viewer"))
-		assert.False(t, middleware.HasRole(c, "viewer"))
+		session := define.MustSessionFromGin(c)
+		assert.Equal(t, uint64(100), session.UserID)
+		assert.Equal(t, "tester", session.Username)
+		assert.Equal(t, uint64(2), session.RoleID)
+		assert.True(t, session.HasRole("admin"))
+		assert.True(t, session.HasAnyRole("admin", "viewer"))
+		assert.False(t, session.HasRole("viewer"))
 	})
 }

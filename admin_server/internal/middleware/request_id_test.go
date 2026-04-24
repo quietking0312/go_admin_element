@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"admin_server/internal/define"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 )
@@ -25,7 +27,7 @@ func TestRequestID(t *testing.T) {
 
 		assert.Equal(t, 200, w.Code)
 		// 检查响应头中包含 X-Request-ID
-		header := w.Header().Get(RequestIDHeader)
+		header := w.Header().Get(define.HeaderRequestID)
 		assert.NotEmpty(t, header)
 		assert.Len(t, header, 32) // 16字节 = 32位十六进制
 	})
@@ -39,11 +41,11 @@ func TestRequestID(t *testing.T) {
 
 		w := httptest.NewRecorder()
 		req, _ := http.NewRequest("GET", "/test", nil)
-		req.Header.Set(RequestIDHeader, "existing-request-id-123")
+		req.Header.Set(define.HeaderRequestID, "existing-request-id-123")
 		router.ServeHTTP(w, req)
 
 		assert.Equal(t, 200, w.Code)
-		assert.Equal(t, "existing-request-id-123", w.Header().Get(RequestIDHeader))
+		assert.Equal(t, "existing-request-id-123", w.Header().Get(define.HeaderRequestID))
 	})
 
 	t.Run("Context中可获取请求ID", func(t *testing.T) {
@@ -60,6 +62,6 @@ func TestRequestID(t *testing.T) {
 		router.ServeHTTP(w, req)
 
 		assert.Equal(t, 200, w.Code)
-		assert.Equal(t, w.Header().Get(RequestIDHeader), w.Body.String())
+		assert.Equal(t, w.Header().Get(define.HeaderRequestID), w.Body.String())
 	})
 }
