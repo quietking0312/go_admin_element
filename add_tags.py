@@ -26,6 +26,14 @@ import sys
 from typing import List, Optional
 
 
+# 需要忽略的 protobuf 内部字段名/模式
+PROTOBUF_INTERNAL_PATTERNS = (
+    'XXX_',              # 旧版 protobuf 内部字段前缀
+    'unknownFields',     # 新版 protoimpl.UnknownFields
+    'sizeCache',         # 新版 protoimpl.SizeCache
+)
+
+
 # ============ 大小写转换工具 ============
 
 def to_snake(name: str) -> str:
@@ -123,6 +131,16 @@ def build_tag_string(tags: dict, order: Optional[List[str]] = None) -> str:
     return '`' + ' '.join(parts) + '`'
 
 
+def _is_protobuf_internal_field(field_name: str, existing_tags: Optional[str]) -> bool:
+    """判断是否为 protobuf 生成的内部字段"""
+    if field_name.startswith(PROTOBUF_INTERNAL_PATTERNS):
+        return True
+    # 新版 protobuf 的 state 字段会带有 protogen tag
+    if existing_tags and 'protogen:' in existing_tags:
+        return True
+    return False
+
+
 def process_struct_lines(lines: List[str], tag_configs: List[str], default_case: str) -> List[str]:
     """
     处理结构体字段行，添加/更新 tag。
@@ -163,6 +181,11 @@ def process_struct_lines(lines: List[str], tag_configs: List[str], default_case:
             continue
 
         indent, field_name, field_type, existing_tags, tail = m.groups()
+
+        # 跳过 protobuf 生成的内部字段
+        if _is_protobuf_internal_field(field_name, existing_tags):
+            new_lines.append(line)
+            continue
         tags = parse_tags(existing_tags)
         tag_order = list(tags.keys())
 
@@ -291,8 +314,8 @@ tag 配置 (-t / --tag) 示例:
                         help='默认大小写转换风格，默认 snake')
     parser.add_argument('-w', '--write', action='store_true',
                         help='直接写入文件（否则仅打印变更预览）')
-    parser.add_argument('--ignore-protobuf', action='store_true',
-                        help='忽略已有 protobuf tag 的字段（暂不支持，所有字段都会处理）')
+    parser.add_argument('--ignore-protobuf', action='store_true', default=True,
+                        help='忽略 protobuf 生成的内部字段（默认开启）')
 
     args = parser.parse_args()
 
