@@ -70,7 +70,6 @@ func loadConfig(configPath string) (*conf.Config, error) {
 	if err := v.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("解析配置文件失败: %w", err)
 	}
-
 	return &cfg, nil
 }
 
