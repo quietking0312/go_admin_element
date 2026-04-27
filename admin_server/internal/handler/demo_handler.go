@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"github.com/quietking0312/component/mexcel"
 	"path/filepath"
 	"strconv"
 	"time"
@@ -250,7 +251,67 @@ func (h *DemoHandler) GetFiles(c *gin.Context) {
 
 // ExportExcel 导出 Excel
 func (h *DemoHandler) ExportExcel(c *gin.Context) {
-	utils.JSON(c, 200, 0, "Excel 导出功能暂未实现")
+	keyword := c.Query("keyword")
+	status := c.Query("status")
+
+	// 筛选数据（与 List 保持一致的筛选逻辑）
+	filtered := make([]DemoItem, 0)
+	for _, item := range h.items {
+		if keyword != "" {
+			if !(contains(item.Name, keyword) || contains(item.Email, keyword) || contains(item.Phone, keyword)) {
+				continue
+			}
+		}
+		if status != "" {
+			statusInt, _ := strconv.Atoi(status)
+			if item.Status != statusInt {
+				continue
+			}
+		}
+		filtered = append(filtered, item)
+	}
+
+	// 创建 Excel 写入器
+	w := mexcel.NewWriter(mexcel.WithSheetName("Demo数据"))
+	defer w.Close()
+
+	// 写入表头
+	if err := w.WriteHeader("ID", "名称", "邮箱", "电话", "状态", "创建时间"); err != nil {
+		utils.InternalServerError(c, "导出失败: "+err.Error())
+		return
+	}
+
+	// 写入数据行
+	for _, item := range filtered {
+		statusText := "禁用"
+		if item.Status == 1 {
+			statusText = "启用"
+		}
+		if err := w.WriteRow(
+			item.ID,
+			item.Name,
+			item.Email,
+			item.Phone,
+			statusText,
+			item.CreateTime,
+		); err != nil {
+			utils.InternalServerError(c, "导出失败: "+err.Error())
+			return
+		}
+	}
+
+	// 生成文件名
+	filename := fmt.Sprintf("demo_data_%s.xlsx", time.Now().Format("20060102_150405"))
+
+	// 写入响应
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Transfer-Encoding", "binary")
+
+	if err := w.WriteTo(c.Writer); err != nil {
+		utils.InternalServerError(c, "导出失败: "+err.Error())
+		return
+	}
 }
 
 // 字符串包含检查
