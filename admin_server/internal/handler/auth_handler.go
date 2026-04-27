@@ -41,10 +41,10 @@ func (h *AuthHandler) GetUserInfo(c *gin.Context) {
 	}
 
 	// 获取用户角色信息
-	roles := []string{}
+	var roles []string
 
 	// 获取用户权限
-	permissions := []string{}
+	var permissions []string
 	if user.RoleId > 0 {
 		perms, err := h.roleService.GetPermissions(c.Request.Context(), user.RoleId)
 		if err == nil {

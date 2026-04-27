@@ -153,8 +153,10 @@ func init() {
 
 // initDB 初始化数据库连接（迁移专用）
 func initDB() error {
-	cfg := conf.NewConfig()
-
+	cfg, err := conf.LoadConfig(cfgFile)
+	if err != nil {
+		return err
+	}
 	dsn := db.BuildMySQLDSN(
 		cfg.Database.Host,
 		cfg.Database.Port,

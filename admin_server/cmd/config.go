@@ -24,7 +24,7 @@ var configShowCmd = &cobra.Command{
 	Short: "显示当前配置",
 	Long:  `加载并显示当前配置文件的配置信息。`,
 	Run: func(cmd *cobra.Command, args []string) {
-		cfg, err := loadConfig(cfgFile)
+		cfg, err := conf.LoadConfig(cfgFile)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "加载配置失败: %v\n", err)
 			os.Exit(1)

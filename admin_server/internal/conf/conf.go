@@ -2,9 +2,10 @@ package conf
 
 import (
 	"fmt"
-
 	"github.com/spf13/viper"
 )
+
+var _conf *Config
 
 // Config 全局配置
 type Config struct {
@@ -101,8 +102,8 @@ func LoadConfig(configPath string) (*Config, error) {
 	if configPath != "" {
 		v.SetConfigFile(configPath)
 	} else {
-		v.SetConfigName("config")
-		v.SetConfigType("yaml")
+		v.SetConfigName("server")
+		v.SetConfigType("toml")
 		v.AddConfigPath(".")
 		v.AddConfigPath("./config")
 		v.AddConfigPath("/etc/admin/")
@@ -112,63 +113,14 @@ func LoadConfig(configPath string) (*Config, error) {
 		return nil, fmt.Errorf("read config file failed: %w", err)
 	}
 
-	var cfg Config
-	if err := v.Unmarshal(&cfg); err != nil {
+	if err := v.Unmarshal(&_conf); err != nil {
 		return nil, fmt.Errorf("unmarshal config failed: %w", err)
 	}
 
-	return &cfg, nil
-}
-
-// LoadConfigWithViper 使用已有的 viper 实例加载配置
-func LoadConfigWithViper(v *viper.Viper) (*Config, error) {
-	var cfg Config
-	if err := v.Unmarshal(&cfg); err != nil {
-		return nil, fmt.Errorf("unmarshal config failed: %w", err)
-	}
-	return &cfg, nil
+	return _conf, nil
 }
 
 // NewConfig 创建新的配置实例（使用默认值）
 func NewConfig() *Config {
-	return &Config{
-		Server: ServerConfig{
-			Host:           "0.0.0.0",
-			Port:           8088,
-			Mode:           "debug",
-			ReadTimeout:    60,
-			WriteTimeout:   60,
-			IdleTimeout:    120,
-			MaxHeaderBytes: 1,
-		},
-		Database: DatabaseConfig{
-			Driver:          "mysql",
-			Host:            "localhost",
-			Port:            3306,
-			Database:        "admin",
-			Username:        "root",
-			Password:        "",
-			Charset:         "utf8mb4",
-			MaxOpenConns:    100,
-			MaxIdleConns:    10,
-			ConnMaxLifetime: 3600,
-			ConnMaxIdleTime: 300,
-		},
-		Log: LogConfig{
-			Level:      "info",
-			Format:     "console",
-			Output:     "./logs/app.log",
-			Console:    true,
-			MaxSize:    100,
-			MaxBackups: 10,
-			MaxAge:     30,
-			Compress:   true,
-		},
-		JWT: JWTConfig{
-			Secret:  "your-secret-key",
-			Expire:  86400,
-			Issuer:  "admin-server",
-			Subject: "admin-auth",
-		},
-	}
+	return _conf
 }

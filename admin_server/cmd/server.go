@@ -34,48 +34,9 @@ func init() {
 	serverCmd.Flags().StringP("mode", "m", "", "运行模式 (debug/release/test)")
 }
 
-// loadConfig 使用 viper 加载 TOML 配置文件
-func loadConfig(configPath string) (*conf.Config, error) {
-	v := viper.New()
-
-	// 设置配置文件类型为 TOML
-	v.SetConfigType("toml")
-
-	if configPath != "" {
-		// 使用指定的配置文件路径
-		v.SetConfigFile(configPath)
-	} else {
-		// 默认配置文件路径
-		v.SetConfigName("server")
-		v.AddConfigPath(".")
-		v.AddConfigPath("./config")
-		v.AddConfigPath("/etc/admin/")
-	}
-
-	// 读取环境变量
-	v.SetEnvPrefix("ADMIN")
-	v.AutomaticEnv()
-
-	// 尝试读取配置文件
-	if err := v.ReadInConfig(); err != nil {
-		// 如果配置文件不存在，使用默认配置
-		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
-			return conf.NewConfig(), nil
-		}
-		return nil, fmt.Errorf("读取配置文件失败: %w", err)
-	}
-
-	// 反序列化配置
-	var cfg conf.Config
-	if err := v.Unmarshal(&cfg); err != nil {
-		return nil, fmt.Errorf("解析配置文件失败: %w", err)
-	}
-	return &cfg, nil
-}
-
 func runServer(cmd *cobra.Command, args []string) {
 	// 1. 加载配置
-	cfg, err := loadConfig(cfgFile)
+	cfg, err := conf.LoadConfig(cfgFile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "加载配置失败: %v\n", err)
 		os.Exit(1)
