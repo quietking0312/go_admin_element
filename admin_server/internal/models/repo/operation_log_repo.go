@@ -1,7 +1,7 @@
 package repo
 
 import (
-	"admin_server/component/msqlx"
+	"admin_server/internal/db"
 	"admin_server/internal/models/model"
 	"context"
 	"fmt"
@@ -28,7 +28,7 @@ func (r *OperationLogRepo) Create(ctx context.Context, log *model.OperationLog) 
 		:ip, :ip_location, :user_agent, :execute_time, :status, :error_msg, NOW()
 	)`
 
-	result, err := msqlx.NamedExec(query, log)
+	result, err := db.NamedExec(query, log)
 	if err != nil {
 		return fmt.Errorf("create operation log failed: %w", err)
 	}
@@ -43,7 +43,7 @@ func (r *OperationLogRepo) GetByID(ctx context.Context, id uint64) (*model.Opera
 	query := `SELECT * FROM operation_log WHERE id = ?`
 
 	var log model.OperationLog
-	if err := msqlx.Get(&log, query, id); err != nil {
+	if err := db.Get(&log, query, id); err != nil {
 		return nil, fmt.Errorf("get operation log by id failed: %w", err)
 	}
 
@@ -95,7 +95,7 @@ func (r *OperationLogRepo) List(ctx context.Context, page, pageSize int, filters
 	// 获取总数
 	countQuery := "SELECT COUNT(*) FROM operation_log " + whereClause
 	var total int64
-	if err := msqlx.Get(&total, countQuery, args...); err != nil {
+	if err := db.Get(&total, countQuery, args...); err != nil {
 		return nil, 0, fmt.Errorf("count operation logs failed: %w", err)
 	}
 
@@ -104,7 +104,7 @@ func (r *OperationLogRepo) List(ctx context.Context, page, pageSize int, filters
 	args = append(args, pageSize, (page-1)*pageSize)
 
 	var logs []model.OperationLog
-	if err := msqlx.Select(&logs, query, args...); err != nil {
+	if err := db.Select(&logs, query, args...); err != nil {
 		return nil, 0, fmt.Errorf("list operation logs failed: %w", err)
 	}
 
@@ -115,7 +115,7 @@ func (r *OperationLogRepo) List(ctx context.Context, page, pageSize int, filters
 func (r *OperationLogRepo) Delete(ctx context.Context, id uint64) error {
 	query := `DELETE FROM operation_log WHERE id = ?`
 
-	_, err := msqlx.Exec(query, id)
+	_, err := db.Exec(query, id)
 	if err != nil {
 		return fmt.Errorf("delete operation log failed: %w", err)
 	}
@@ -138,7 +138,7 @@ func (r *OperationLogRepo) DeleteByIds(ctx context.Context, ids []uint64) error 
 
 	query := fmt.Sprintf(`DELETE FROM operation_log WHERE id IN (%s)`, strings.Join(placeholders, ","))
 
-	_, err := msqlx.Exec(query, args...)
+	_, err := db.Exec(query, args...)
 	if err != nil {
 		return fmt.Errorf("batch delete operation logs failed: %w", err)
 	}
@@ -150,7 +150,7 @@ func (r *OperationLogRepo) DeleteByIds(ctx context.Context, ids []uint64) error 
 func (r *OperationLogRepo) Clear(ctx context.Context) error {
 	query := `TRUNCATE TABLE operation_log`
 
-	_, err := msqlx.Exec(query)
+	_, err := db.Exec(query)
 	if err != nil {
 		return fmt.Errorf("clear operation logs failed: %w", err)
 	}
@@ -163,7 +163,7 @@ func (r *OperationLogRepo) GetModules(ctx context.Context) ([]string, error) {
 	query := `SELECT DISTINCT module FROM operation_log WHERE module != '' ORDER BY module`
 
 	var modules []string
-	if err := msqlx.Select(&modules, query); err != nil {
+	if err := db.Select(&modules, query); err != nil {
 		return nil, fmt.Errorf("get modules failed: %w", err)
 	}
 
@@ -175,7 +175,7 @@ func (r *OperationLogRepo) GetActions(ctx context.Context) ([]string, error) {
 	query := `SELECT DISTINCT action FROM operation_log WHERE action != '' ORDER BY action`
 
 	var actions []string
-	if err := msqlx.Select(&actions, query); err != nil {
+	if err := db.Select(&actions, query); err != nil {
 		return nil, fmt.Errorf("get actions failed: %w", err)
 	}
 

@@ -1,7 +1,7 @@
 package repo
 
 import (
-	"admin_server/component/msqlx"
+	"admin_server/internal/db"
 	"admin_server/internal/models/model"
 	"context"
 	"fmt"
@@ -22,7 +22,7 @@ func (r *MenuRepo) Create(ctx context.Context, menu *model.Menu) error {
 			  VALUES (:parent_id, :menu_name, :menu_code, :path, :component, :icon, :menu_type, :permission,
 			  :sort_order, :status, :is_hidden, :is_external, :external_link, :keep_alive, NOW(), NOW())`
 
-	result, err := msqlx.NamedExec(query, menu)
+	result, err := db.NamedExec(query, menu)
 	if err != nil {
 		return fmt.Errorf("create menu failed: %w", err)
 	}
@@ -37,7 +37,7 @@ func (r *MenuRepo) GetByID(ctx context.Context, id uint64) (*model.Menu, error) 
 	query := `SELECT * FROM menu WHERE id = ? AND deleted_at IS NULL`
 
 	var menu model.Menu
-	if err := msqlx.Get(&menu, query, id); err != nil {
+	if err := db.Get(&menu, query, id); err != nil {
 		return nil, fmt.Errorf("get menu by id failed: %w", err)
 	}
 
@@ -64,7 +64,7 @@ func (r *MenuRepo) Update(ctx context.Context, menu *model.Menu) error {
 		updated_at = NOW()
 	WHERE id = :id AND deleted_at IS NULL`
 
-	_, err := msqlx.NamedExec(query, menu)
+	_, err := db.NamedExec(query, menu)
 	if err != nil {
 		return fmt.Errorf("update menu failed: %w", err)
 	}
@@ -76,7 +76,7 @@ func (r *MenuRepo) Update(ctx context.Context, menu *model.Menu) error {
 func (r *MenuRepo) Delete(ctx context.Context, id uint64) error {
 	query := `UPDATE menu SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL`
 
-	_, err := msqlx.Exec(query, id)
+	_, err := db.Exec(query, id)
 	if err != nil {
 		return fmt.Errorf("delete menu failed: %w", err)
 	}
@@ -102,7 +102,7 @@ func (r *MenuRepo) List(ctx context.Context, menuType *int8, status *int8) ([]mo
 	query := fmt.Sprintf(`SELECT * FROM menu %s ORDER BY sort_order ASC, created_at DESC`, whereClause)
 
 	var menus []model.Menu
-	if err := msqlx.Select(&menus, query, args...); err != nil {
+	if err := db.Select(&menus, query, args...); err != nil {
 		return nil, fmt.Errorf("list menus failed: %w", err)
 	}
 
@@ -114,7 +114,7 @@ func (r *MenuRepo) GetTree(ctx context.Context) ([]*model.Menu, error) {
 	query := `SELECT * FROM menu WHERE deleted_at IS NULL AND status = 1 ORDER BY sort_order ASC`
 
 	var menus []model.Menu
-	if err := msqlx.Select(&menus, query); err != nil {
+	if err := db.Select(&menus, query); err != nil {
 		return nil, fmt.Errorf("get menu tree failed: %w", err)
 	}
 
@@ -148,7 +148,7 @@ func (r *MenuRepo) GetByRoleID(ctx context.Context, roleID uint64) ([]model.Menu
 			  ORDER BY m.sort_order ASC`
 
 	var menus []model.Menu
-	if err := msqlx.Select(&menus, query, roleID); err != nil {
+	if err := db.Select(&menus, query, roleID); err != nil {
 		return nil, fmt.Errorf("get menus by role id failed: %w", err)
 	}
 
@@ -162,7 +162,7 @@ func (r *MenuRepo) GetPermissionsByRoleID(ctx context.Context, roleID uint64) ([
 			  WHERE rm.role_id = ? AND m.permission != '' AND m.deleted_at IS NULL`
 
 	var permissions []string
-	if err := msqlx.Select(&permissions, query, roleID); err != nil {
+	if err := db.Select(&permissions, query, roleID); err != nil {
 		return nil, fmt.Errorf("get permissions by role id failed: %w", err)
 	}
 
@@ -174,7 +174,7 @@ func (r *MenuRepo) GetAllPermissions(ctx context.Context) ([]string, error) {
 	query := `SELECT permission FROM menu WHERE permission != '' AND deleted_at IS NULL`
 
 	var permissions []string
-	if err := msqlx.Select(&permissions, query); err != nil {
+	if err := db.Select(&permissions, query); err != nil {
 		return nil, fmt.Errorf("get all permissions failed: %w", err)
 	}
 
@@ -186,7 +186,7 @@ func (r *MenuRepo) CheckPermissionExists(ctx context.Context, permission string)
 	query := `SELECT COUNT(*) FROM menu WHERE permission = ? AND deleted_at IS NULL`
 
 	var count int64
-	if err := msqlx.Get(&count, query, permission); err != nil {
+	if err := db.Get(&count, query, permission); err != nil {
 		return false, fmt.Errorf("check permission exists failed: %w", err)
 	}
 

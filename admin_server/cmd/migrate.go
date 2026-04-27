@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
-	"admin_server/component/msqlx"
 	"admin_server/internal/conf"
+	"admin_server/internal/db"
 	"admin_server/internal/migrate"
 
+	"github.com/quietking0312/component/msql"
 	"github.com/spf13/cobra"
 )
 
@@ -153,19 +155,19 @@ func init() {
 func initDB() error {
 	cfg := conf.NewConfig()
 
-	dbCfg := &msqlx.Config{
-		Driver:          cfg.Database.Driver,
-		Host:            cfg.Database.Host,
-		Port:            cfg.Database.Port,
-		Database:        cfg.Database.Database,
-		Username:        cfg.Database.Username,
-		Password:        cfg.Database.Password,
-		Charset:         cfg.Database.Charset,
-		MaxOpenConns:    1,
-		MaxIdleConns:    1,
-		ConnMaxLifetime: 3600,
-		ConnMaxIdleTime: 300,
-	}
+	dsn := db.BuildMySQLDSN(
+		cfg.Database.Host,
+		cfg.Database.Port,
+		cfg.Database.Database,
+		cfg.Database.Username,
+		cfg.Database.Password,
+		cfg.Database.Charset,
+	)
 
-	return msqlx.Init(dbCfg)
+	return db.Init(cfg.Database.Driver, dsn,
+		msql.MaxOpenConns(1),
+		msql.MaxIdleConns(1),
+		msql.ConnMaxLifetime(time.Duration(3600)*time.Second),
+		msql.ConnMaxIdleTime(time.Duration(300)*time.Second),
+	)
 }

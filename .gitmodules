@@ -1,0 +1,3 @@
+[submodule "admin_server/third_party/component"]
+	path = admin_server/third_party/component
+	url = https://gitee.com/quiet_king/component.git

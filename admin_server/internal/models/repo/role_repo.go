@@ -1,7 +1,7 @@
 package repo
 
 import (
-	"admin_server/component/msqlx"
+	"admin_server/internal/db"
 	"admin_server/internal/models/model"
 	"context"
 	"fmt"
@@ -22,7 +22,7 @@ func (r *RoleRepo) Create(ctx context.Context, role *model.Role) error {
 	query := `INSERT INTO role (role_name, role_code, description, status, sort_order, created_at, updated_at) 
 			  VALUES (:role_name, :role_code, :description, :status, :sort_order, NOW(), NOW())`
 
-	result, err := msqlx.NamedExec(query, role)
+	result, err := db.NamedExec(query, role)
 	if err != nil {
 		return fmt.Errorf("create role failed: %w", err)
 	}
@@ -37,7 +37,7 @@ func (r *RoleRepo) GetByID(ctx context.Context, id uint64) (*model.Role, error) 
 	query := `SELECT * FROM role WHERE id = ? AND deleted_at IS NULL`
 
 	var role model.Role
-	if err := msqlx.Get(&role, query, id); err != nil {
+	if err := db.Get(&role, query, id); err != nil {
 		return nil, fmt.Errorf("get role by id failed: %w", err)
 	}
 
@@ -49,7 +49,7 @@ func (r *RoleRepo) GetByCode(ctx context.Context, code string) (*model.Role, err
 	query := `SELECT * FROM role WHERE role_code = ? AND deleted_at IS NULL`
 
 	var role model.Role
-	if err := msqlx.Get(&role, query, code); err != nil {
+	if err := db.Get(&role, query, code); err != nil {
 		return nil, fmt.Errorf("get role by code failed: %w", err)
 	}
 
@@ -67,7 +67,7 @@ func (r *RoleRepo) Update(ctx context.Context, role *model.Role) error {
 		updated_at = NOW()
 	WHERE id = :id AND deleted_at IS NULL`
 
-	_, err := msqlx.NamedExec(query, role)
+	_, err := db.NamedExec(query, role)
 	if err != nil {
 		return fmt.Errorf("update role failed: %w", err)
 	}
@@ -79,7 +79,7 @@ func (r *RoleRepo) Update(ctx context.Context, role *model.Role) error {
 func (r *RoleRepo) Delete(ctx context.Context, id uint64) error {
 	query := `UPDATE role SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL`
 
-	_, err := msqlx.Exec(query, id)
+	_, err := db.Exec(query, id)
 	if err != nil {
 		return fmt.Errorf("delete role failed: %w", err)
 	}
@@ -100,7 +100,7 @@ func (r *RoleRepo) List(ctx context.Context, page, pageSize int, status *int8) (
 	// 获取总数
 	countQuery := "SELECT COUNT(*) FROM role " + whereClause
 	var total int64
-	if err := msqlx.Get(&total, countQuery, args...); err != nil {
+	if err := db.Get(&total, countQuery, args...); err != nil {
 		return nil, 0, fmt.Errorf("count roles failed: %w", err)
 	}
 
@@ -109,7 +109,7 @@ func (r *RoleRepo) List(ctx context.Context, page, pageSize int, status *int8) (
 	args = append(args, pageSize, (page-1)*pageSize)
 
 	var roles []model.Role
-	if err := msqlx.Select(&roles, query, args...); err != nil {
+	if err := db.Select(&roles, query, args...); err != nil {
 		return nil, 0, fmt.Errorf("list roles failed: %w", err)
 	}
 
@@ -121,7 +121,7 @@ func (r *RoleRepo) GetAll(ctx context.Context) ([]model.Role, error) {
 	query := `SELECT * FROM role WHERE deleted_at IS NULL AND status = 1 ORDER BY sort_order ASC`
 
 	var roles []model.Role
-	if err := msqlx.Select(&roles, query); err != nil {
+	if err := db.Select(&roles, query); err != nil {
 		return nil, fmt.Errorf("get all roles failed: %w", err)
 	}
 
@@ -130,7 +130,7 @@ func (r *RoleRepo) GetAll(ctx context.Context) ([]model.Role, error) {
 
 // AssignMenus 分配菜单权限
 func (r *RoleRepo) AssignMenus(ctx context.Context, roleID uint64, menuIDs []uint64) error {
-	return msqlx.WithTransaction(func(tx *sqlx.Tx) error {
+	return db.WithTransaction(func(tx *sqlx.Tx) error {
 		// 删除原有权限
 		delQuery := `DELETE FROM role_menu WHERE role_id = ?`
 		if _, err := tx.Exec(delQuery, roleID); err != nil {
@@ -159,7 +159,7 @@ func (r *RoleRepo) GetMenus(ctx context.Context, roleID uint64) ([]model.Menu, e
 			  ORDER BY m.sort_order ASC`
 
 	var menus []model.Menu
-	if err := msqlx.Select(&menus, query, roleID); err != nil {
+	if err := db.Select(&menus, query, roleID); err != nil {
 		return nil, fmt.Errorf("get role menus failed: %w", err)
 	}
 
@@ -173,7 +173,7 @@ func (r *RoleRepo) GetPermissions(ctx context.Context, roleID uint64) ([]string,
 			  WHERE rm.role_id = ? AND m.permission != '' AND m.deleted_at IS NULL`
 
 	var permissions []string
-	if err := msqlx.Select(&permissions, query, roleID); err != nil {
+	if err := db.Select(&permissions, query, roleID); err != nil {
 		return nil, fmt.Errorf("get role permissions failed: %w", err)
 	}
 

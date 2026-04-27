@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"admin_server/component/msqlx"
+	"admin_server/internal/db"
 )
 
 const schemaMigrationsTable = `
@@ -40,7 +40,7 @@ func NewManager(migrationsDir string) *Manager {
 
 // Init 初始化迁移表
 func (m *Manager) Init() error {
-	_, err := msqlx.Exec(schemaMigrationsTable)
+	_, err := db.Exec(schemaMigrationsTable)
 	return err
 }
 
@@ -247,7 +247,7 @@ func (m *Manager) loadMigrations() ([]Migration, error) {
 // getAppliedMigrations 获取已应用的迁移版本
 func (m *Manager) getAppliedMigrations() (map[string]time.Time, error) {
 	query := `SELECT version, applied_at FROM schema_migrations ORDER BY version`
-	rows, err := msqlx.Queryx(query)
+	rows, err := db.Queryx(query)
 	if err != nil {
 		return nil, err
 	}
@@ -294,16 +294,16 @@ func (m *Manager) runMigration(mig Migration, direction string) error {
 	}
 
 	// 执行 SQL
-	_, err = msqlx.Exec(sql)
+	_, err = db.Exec(sql)
 	if err != nil {
 		return fmt.Errorf("执行 SQL 失败: %w", err)
 	}
 
 	// 记录/删除迁移状态
 	if direction == "up" {
-		_, err = msqlx.Exec(`INSERT INTO schema_migrations (version) VALUES (?)`, mig.Version)
+		_, err = db.Exec(`INSERT INTO schema_migrations (version) VALUES (?)`, mig.Version)
 	} else {
-		_, err = msqlx.Exec(`DELETE FROM schema_migrations WHERE version = ?`, mig.Version)
+		_, err = db.Exec(`DELETE FROM schema_migrations WHERE version = ?`, mig.Version)
 	}
 
 	return err

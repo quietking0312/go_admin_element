@@ -3,7 +3,7 @@ package utils
 import (
 	"context"
 
-	"admin_server/component/mlog"
+	"github.com/quietking0312/component/mlog"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"

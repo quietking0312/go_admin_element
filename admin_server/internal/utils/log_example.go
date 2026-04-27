@@ -176,7 +176,7 @@ import (
 func (r *UserRepo) Create(ctx context.Context, user *model.User) error {
     query := `INSERT INTO user (...) VALUES (...)`
 
-    result, err := msqlx.NamedExec(query, user)
+    result, err := db.NamedExec(query, user)
     if err != nil {
         // 记录数据库错误，会自动携带 request_id
         utils.ErrorContext(ctx, "create user db failed",
@@ -202,7 +202,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id uint64) (*model.User, error) 
     query := `SELECT * FROM user WHERE id = ? AND deleted_at IS NULL`
 
     var user model.User
-    if err := msqlx.Get(&user, query, id); err != nil {
+    if err := db.Get(&user, query, id); err != nil {
         utils.DebugContext(ctx, "get user by id not found",
             zap.Uint64("id", id),
             zap.Error(err),
@@ -216,7 +216,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id uint64) (*model.User, error) 
 func (r *UserRepo) Update(ctx context.Context, user *model.User) error {
     query := `UPDATE user SET ... WHERE id = :id`
 
-    _, err := msqlx.NamedExec(query, user)
+    _, err := db.NamedExec(query, user)
     if err != nil {
         utils.ErrorContext(ctx, "update user db failed",
             zap.Uint64("id", user.ID),
@@ -232,7 +232,7 @@ func (r *UserRepo) Update(ctx context.Context, user *model.User) error {
 func (r *UserRepo) Delete(ctx context.Context, id uint64) error {
     query := `UPDATE user SET deleted_at = NOW() WHERE id = ?`
 
-    _, err := msqlx.Exec(query, id)
+    _, err := db.Exec(query, id)
     if err != nil {
         utils.ErrorContext(ctx, "delete user db failed",
             zap.Uint64("id", id),

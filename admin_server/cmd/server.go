@@ -9,12 +9,12 @@ import (
 	"syscall"
 	"time"
 
-	"admin_server/component/mlog"
-	"admin_server/component/msqlx"
 	"admin_server/internal/conf"
+	"admin_server/internal/db"
 	"admin_server/internal/router"
-
 	"github.com/gin-gonic/gin"
+	"github.com/quietking0312/component/mlog"
+	"github.com/quietking0312/component/msql"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -117,24 +117,24 @@ func runServer(cmd *cobra.Command, args []string) {
 	}
 
 	// 3. 初始化数据库
-	dbCfg := &msqlx.Config{
-		Driver:          cfg.Database.Driver,
-		Host:            cfg.Database.Host,
-		Port:            cfg.Database.Port,
-		Database:        cfg.Database.Database,
-		Username:        cfg.Database.Username,
-		Password:        cfg.Database.Password,
-		Charset:         cfg.Database.Charset,
-		MaxOpenConns:    cfg.Database.MaxOpenConns,
-		MaxIdleConns:    cfg.Database.MaxIdleConns,
-		ConnMaxLifetime: cfg.Database.ConnMaxLifetime,
-		ConnMaxIdleTime: cfg.Database.ConnMaxIdleTime,
-	}
-	if err := msqlx.Init(dbCfg); err != nil {
+	dsn := db.BuildMySQLDSN(
+		cfg.Database.Host,
+		cfg.Database.Port,
+		cfg.Database.Database,
+		cfg.Database.Username,
+		cfg.Database.Password,
+		cfg.Database.Charset,
+	)
+	if err := db.Init(cfg.Database.Driver, dsn,
+		msql.MaxOpenConns(cfg.Database.MaxOpenConns),
+		msql.MaxIdleConns(cfg.Database.MaxIdleConns),
+		msql.ConnMaxLifetime(time.Duration(cfg.Database.ConnMaxLifetime)*time.Second),
+		msql.ConnMaxIdleTime(time.Duration(cfg.Database.ConnMaxIdleTime)*time.Second),
+	); err != nil {
 		mlog.Errorf("初始化数据库失败: %v", err)
 		os.Exit(1)
 	}
-	defer msqlx.Close()
+	defer db.Close()
 	mlog.Info("数据库连接成功")
 
 	// 4. 设置 Gin 模式

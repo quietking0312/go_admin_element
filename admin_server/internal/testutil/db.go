@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"admin_server/component/msqlx"
+	"admin_server/internal/db"
 
 	"github.com/jmoiron/sqlx"
 	"modernc.org/sqlite"
@@ -24,25 +24,25 @@ func init() {
 
 // SetupTestDB 初始化 SQLite 内存数据库作为测试数据库，并创建表结构
 func SetupTestDB() error {
-	db, err := sqlx.Open("sqlite", ":memory:")
+	testDB, err := sqlx.Open("sqlite", ":memory:")
 	if err != nil {
 		return fmt.Errorf("open sqlite failed: %w", err)
 	}
-	if err := db.Ping(); err != nil {
+	if err := testDB.Ping(); err != nil {
 		return fmt.Errorf("ping sqlite failed: %w", err)
 	}
 
 	// 替换全局 DB
-	msqlx.DB = db
+	db.DB = testDB
 
 	// 创建表结构
-	return createTables(db)
+	return createTables(testDB)
 }
 
 // TeardownTestDB 关闭测试数据库
 func TeardownTestDB() error {
-	if msqlx.DB != nil {
-		return msqlx.DB.Close()
+	if db.DB != nil {
+		return db.DB.Close()
 	}
 	return nil
 }

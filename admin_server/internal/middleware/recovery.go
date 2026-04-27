@@ -1,10 +1,10 @@
 package middleware
 
 import (
-	"admin_server/component/mlog"
 	"admin_server/internal/define"
 	"admin_server/internal/handler/pb"
 	"fmt"
+	"github.com/quietking0312/component/mlog"
 	"net/http"
 	"runtime"
 	"strings"

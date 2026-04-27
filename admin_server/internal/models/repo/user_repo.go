@@ -1,7 +1,7 @@
 package repo
 
 import (
-	"admin_server/component/msqlx"
+	"admin_server/internal/db"
 	"admin_server/internal/models/model"
 	"context"
 	"fmt"
@@ -21,7 +21,7 @@ func (r *UserRepo) Create(ctx context.Context, user *model.User) error {
 	query := `INSERT INTO user (username, password, nickname, email, phone, avatar, role_id, status, created_at, updated_at) 
 			  VALUES (:username, :password, :nickname, :email, :phone, :avatar, :role_id, :status, NOW(), NOW())`
 
-	result, err := msqlx.NamedExec(query, user)
+	result, err := db.NamedExec(query, user)
 	if err != nil {
 		return fmt.Errorf("create user failed: %w", err)
 	}
@@ -36,7 +36,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id uint64) (*model.User, error) 
 	query := `SELECT * FROM user WHERE id = ? AND deleted_at IS NULL`
 
 	var user model.User
-	if err := msqlx.Get(&user, query, id); err != nil {
+	if err := db.Get(&user, query, id); err != nil {
 		return nil, fmt.Errorf("get user by id failed: %w", err)
 	}
 
@@ -48,7 +48,7 @@ func (r *UserRepo) GetByUsername(ctx context.Context, username string) (*model.U
 	query := `SELECT * FROM user WHERE username = ? AND deleted_at IS NULL`
 
 	var user model.User
-	if err := msqlx.Get(&user, query, username); err != nil {
+	if err := db.Get(&user, query, username); err != nil {
 		return nil, fmt.Errorf("get user by username failed: %w", err)
 	}
 
@@ -67,7 +67,7 @@ func (r *UserRepo) Update(ctx context.Context, user *model.User) error {
 		updated_at = NOW()
 	WHERE id = :id AND deleted_at IS NULL`
 
-	_, err := msqlx.NamedExec(query, user)
+	_, err := db.NamedExec(query, user)
 	if err != nil {
 		return fmt.Errorf("update user failed: %w", err)
 	}
@@ -79,7 +79,7 @@ func (r *UserRepo) Update(ctx context.Context, user *model.User) error {
 func (r *UserRepo) Delete(ctx context.Context, id uint64) error {
 	query := `UPDATE user SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL`
 
-	_, err := msqlx.Exec(query, id)
+	_, err := db.Exec(query, id)
 	if err != nil {
 		return fmt.Errorf("delete user failed: %w", err)
 	}
@@ -101,7 +101,7 @@ func (r *UserRepo) List(ctx context.Context, page, pageSize int, keyword string)
 	// 获取总数
 	countQuery := "SELECT COUNT(*) FROM user " + whereClause
 	var total int64
-	if err := msqlx.Get(&total, countQuery, args...); err != nil {
+	if err := db.Get(&total, countQuery, args...); err != nil {
 		return nil, 0, fmt.Errorf("count users failed: %w", err)
 	}
 
@@ -110,7 +110,7 @@ func (r *UserRepo) List(ctx context.Context, page, pageSize int, keyword string)
 	args = append(args, pageSize, (page-1)*pageSize)
 
 	var users []model.User
-	if err := msqlx.Select(&users, query, args...); err != nil {
+	if err := db.Select(&users, query, args...); err != nil {
 		return nil, 0, fmt.Errorf("list users failed: %w", err)
 	}
 
@@ -121,7 +121,7 @@ func (r *UserRepo) List(ctx context.Context, page, pageSize int, keyword string)
 func (r *UserRepo) UpdatePassword(ctx context.Context, id uint64, password string) error {
 	query := `UPDATE user SET password = ?, updated_at = NOW() WHERE id = ? AND deleted_at IS NULL`
 
-	_, err := msqlx.Exec(query, password, id)
+	_, err := db.Exec(query, password, id)
 	if err != nil {
 		return fmt.Errorf("update password failed: %w", err)
 	}
@@ -133,7 +133,7 @@ func (r *UserRepo) UpdatePassword(ctx context.Context, id uint64, password strin
 func (r *UserRepo) UpdateLoginInfo(ctx context.Context, id uint64, ip string) error {
 	query := `UPDATE user SET last_login_time = ?, last_login_ip = ? WHERE id = ?`
 
-	_, err := msqlx.Exec(query, time.Now(), ip, id)
+	_, err := db.Exec(query, time.Now(), ip, id)
 	if err != nil {
 		return fmt.Errorf("update login info failed: %w", err)
 	}
@@ -146,7 +146,7 @@ func (r *UserRepo) ListWithRole(ctx context.Context, page, pageSize int) ([]mode
 	// 获取总数
 	var total int64
 	countQuery := `SELECT COUNT(*) FROM user WHERE deleted_at IS NULL`
-	if err := msqlx.GetContext(ctx, &total, countQuery); err != nil {
+	if err := db.GetContext(ctx, &total, countQuery); err != nil {
 		return nil, 0, err
 	}
 
@@ -154,7 +154,7 @@ func (r *UserRepo) ListWithRole(ctx context.Context, page, pageSize int) ([]mode
 	query := `SELECT * FROM user WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?`
 
 	var users []model.User
-	if err := msqlx.SelectContext(ctx, &users, query, pageSize, (page-1)*pageSize); err != nil {
+	if err := db.SelectContext(ctx, &users, query, pageSize, (page-1)*pageSize); err != nil {
 		return nil, 0, err
 	}
 

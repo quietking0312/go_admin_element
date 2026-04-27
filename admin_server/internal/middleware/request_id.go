@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"admin_server/component/mlog"
 	"admin_server/internal/define"
 	"admin_server/internal/utils"
+	"github.com/quietking0312/component/mlog"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
