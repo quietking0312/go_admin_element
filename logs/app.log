@@ -36,3 +36,41 @@ main.main
 	F:/proj/go_admin_element/admin_server/main.go:8
 runtime.main
 	C:/Program Files/Go/src/runtime/proc.go:285
+2026-04-27 13:41:05.427	INFO	cmd/server.go:113	[admin-server] 服务器启动中...
+2026-04-27 13:41:05.454	INFO	cmd/server.go:114	运行模式: debug
+2026-04-27 13:41:05.454	ERROR	cmd/server.go:134	初始化数据库失败: sql: unknown driver "mysql" (forgotten import?)
+admin_server/cmd.runServer
+	F:/proj/go_admin_element/admin_server/cmd/server.go:134
+admin_server/cmd.init.func8
+	F:/proj/go_admin_element/admin_server/cmd/root.go:28
+github.com/spf13/cobra.(*Command).execute
+	C:/Users/v_wangjing02/go/pkg/mod/github.com/spf13/cobra@v1.10.2/command.go:1019
+github.com/spf13/cobra.(*Command).ExecuteC
+	C:/Users/v_wangjing02/go/pkg/mod/github.com/spf13/cobra@v1.10.2/command.go:1148
+github.com/spf13/cobra.(*Command).Execute
+	C:/Users/v_wangjing02/go/pkg/mod/github.com/spf13/cobra@v1.10.2/command.go:1071
+admin_server/cmd.Execute
+	F:/proj/go_admin_element/admin_server/cmd/root.go:34
+main.main
+	F:/proj/go_admin_element/admin_server/main.go:8
+runtime.main
+	C:/Program Files/Go/src/runtime/proc.go:285
+2026-04-27 13:42:45.414	INFO	cmd/server.go:113	[admin-server] 服务器启动中...
+2026-04-27 13:42:45.439	INFO	cmd/server.go:114	运行模式: debug
+2026-04-27 13:42:45.596	ERROR	cmd/server.go:134	初始化数据库失败: Error 1045 (28000): Access denied for user 'root'@'172.18.0.1' (using password: NO)
+admin_server/cmd.runServer
+	F:/proj/go_admin_element/admin_server/cmd/server.go:134
+admin_server/cmd.init.func8
+	F:/proj/go_admin_element/admin_server/cmd/root.go:28
+github.com/spf13/cobra.(*Command).execute
+	C:/Users/v_wangjing02/go/pkg/mod/github.com/spf13/cobra@v1.10.2/command.go:1019
+github.com/spf13/cobra.(*Command).ExecuteC
+	C:/Users/v_wangjing02/go/pkg/mod/github.com/spf13/cobra@v1.10.2/command.go:1148
+github.com/spf13/cobra.(*Command).Execute
+	C:/Users/v_wangjing02/go/pkg/mod/github.com/spf13/cobra@v1.10.2/command.go:1071
+admin_server/cmd.Execute
+	F:/proj/go_admin_element/admin_server/cmd/root.go:34
+main.main
+	F:/proj/go_admin_element/admin_server/main.go:8
+runtime.main
+	C:/Program Files/Go/src/runtime/proc.go:285

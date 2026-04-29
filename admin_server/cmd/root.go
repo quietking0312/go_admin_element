@@ -10,9 +10,15 @@ import (
 var (
 	// 配置文件路径
 	cfgFile string
-	// 应用版本
-	Version = "1.0.0"
-	// 应用名称
+	// Version 应用版本（编译时通过 -ldflags 注入）
+	Version = "dev"
+	// BuildTime 构建时间（编译时通过 -ldflags 注入）
+	BuildTime = "unknown"
+	// GitBranch 构建时的 Git 分支（编译时通过 -ldflags 注入）
+	GitBranch = "unknown"
+	// GitCommit 构建时的 Git commit hash（编译时通过 -ldflags 注入）
+	GitCommit = "unknown"
+	// AppName 应用名称
 	AppName = "admin-server"
 )
 
