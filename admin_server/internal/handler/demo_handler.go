@@ -308,7 +308,7 @@ func (h *DemoHandler) ExportExcel(c *gin.Context) {
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
 	c.Header("Content-Transfer-Encoding", "binary")
 
-	if err := w.WriteTo(c.Writer); err != nil {
+	if _, err := w.WriteTo(c.Writer); err != nil {
 		utils.InternalServerError(c, "导出失败: "+err.Error())
 		return
 	}
