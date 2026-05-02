@@ -121,7 +121,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { getRoleList, createRole, updateRole, deleteRole, assignRoleMenus, getRoleMenus } from '@/api/role'
 import { getMenuTree } from '@/api/menu'
 import type { Role, Menu } from '@/api'
-import { ProtectedPermissions } from '@/constants/permissions'
+import { ProtectedPermissions, isProtectedPermission } from '@/constants/permissions'
 
 const { t } = useI18n()
 
@@ -183,8 +183,8 @@ const PROTECTED_MENU_CODES = ["log:operation:delete"] // 删除日志按钮的 m
 
 // 检查是否为受保护的菜单
 const isProtectedMenu = (data: Menu): boolean => {
-  return PROTECTED_MENU_CODES.includes(data.menu_code) ||
-         (data.permission && ProtectedPermissions.includes(data.permission))
+  return PROTECTED_MENU_CODES.includes(data.menu_code || '') ||
+         (data.permission ? isProtectedPermission(data.permission) : false)
 }
 
 // 从菜单树中提取受保护的菜单ID
