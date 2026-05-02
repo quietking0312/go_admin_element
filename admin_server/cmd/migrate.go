@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"admin_server/internal/conf"
@@ -55,12 +56,59 @@ var migrateDownCmd = &cobra.Command{
 			step = 1
 		}
 
+		force, _ := cmd.Flags().GetBool("force")
+
 		if err := initDB(); err != nil {
 			fmt.Fprintf(os.Stderr, "初始化数据库失败: %v\n", err)
 			os.Exit(1)
 		}
 
+		cfg, err := conf.LoadConfig(cfgFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "加载配置失败: %v\n", err)
+			os.Exit(1)
+		}
+
 		manager := migrate.NewManager(migrationsDir)
+
+		// 预览即将回滚的迁移
+		toRollback, err := manager.PreviewDown(step)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "预览回滚失败: %v\n", err)
+			os.Exit(1)
+		}
+
+		if len(toRollback) == 0 {
+			fmt.Println("没有可回滚的迁移")
+			return
+		}
+
+		// 生产环境警告
+		if cfg.Server.Mode == "release" {
+			fmt.Println("\n⚠️  WARNING: 当前运行在生产环境 (release mode)！")
+			fmt.Println("    数据库回滚可能导致数据丢失或服务中断。\n")
+		}
+
+		// 显示影响范围
+		fmt.Println("即将回滚以下迁移:")
+		fmt.Println("==================")
+		for _, m := range toRollback {
+			fmt.Printf("  - %s %s\n", m.Version, m.Description)
+		}
+		fmt.Printf("\n回滚数量: %d\n\n", len(toRollback))
+
+		// 二次确认
+		if !force {
+			fmt.Print("确认执行回滚? 此操作不可撤销 [yes/N]: ")
+			var input string
+			fmt.Scanln(&input)
+			if strings.TrimSpace(strings.ToLower(input)) != "yes" {
+				fmt.Println("已取消回滚")
+				return
+			}
+			fmt.Println()
+		}
+
 		if err := manager.Down(step); err != nil {
 			fmt.Fprintf(os.Stderr, "数据库回滚失败: %v\n", err)
 			os.Exit(1)
@@ -147,6 +195,7 @@ func init() {
 	// 添加标志
 	migrateUpCmd.Flags().IntP("step", "s", 0, "升级步数，0表示全部")
 	migrateDownCmd.Flags().IntP("step", "s", 1, "回滚步数")
+	migrateDownCmd.Flags().BoolP("force", "f", false, "强制回滚，跳过确认")
 	migrateCreateCmd.Flags().StringP("ext", "e", "sql", "迁移文件扩展名")
 	migrateCmd.PersistentFlags().StringVar(&migrationsDir, "path", migrationsDir, "迁移文件目录")
 }

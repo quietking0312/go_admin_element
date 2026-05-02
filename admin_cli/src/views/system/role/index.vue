@@ -121,6 +121,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { getRoleList, createRole, updateRole, deleteRole, assignRoleMenus, getRoleMenus } from '@/api/role'
 import { getMenuTree } from '@/api/menu'
 import type { Role, Menu } from '@/api'
+import { ProtectedPermissions } from '@/constants/permissions'
 
 const { t } = useI18n()
 
@@ -178,19 +179,26 @@ const fetchRoleList = async () => {
   }
 }
 
-// 受保护的权限（不允许在前端分配）- 与后端 define/permissions.go 保持一致
-const PROTECTED_PERMISSIONS = [
-  'log:delete',   // PermLogDelete
-  'log:clear',    // PermLogClear
-  'admin',        // PermAdmin
-  '*',            // PermAll
-]
-const PROTECTED_MENU_IDS = [7] // 删除日志按钮的 menu_id (与数据库一致)
+const PROTECTED_MENU_CODES = ["log:operation:delete"] // 删除日志按钮的 menu_code (与数据库一致)
 
 // 检查是否为受保护的菜单
 const isProtectedMenu = (data: Menu): boolean => {
-  return PROTECTED_MENU_IDS.includes(data.id) ||
-         (data.permission && PROTECTED_PERMISSIONS.includes(data.permission))
+  return PROTECTED_MENU_CODES.includes(data.menu_code) ||
+         (data.permission && ProtectedPermissions.includes(data.permission))
+}
+
+// 从菜单树中提取受保护的菜单ID
+const getProtectedMenuIds = (menus: Menu[]): number[] => {
+  const ids: number[] = []
+  menus.forEach(menu => {
+    if (isProtectedMenu(menu)) {
+      ids.push(menu.id)
+    }
+    if (menu.children && menu.children.length > 0) {
+      ids.push(...getProtectedMenuIds(menu.children))
+    }
+  })
+  return ids
 }
 
 // 递归处理菜单树，禁用受保护的菜单
@@ -293,7 +301,8 @@ const handlePermission = async (row: Role) => {
     const menus = await getRoleMenus(row.id)
     menuIds = menus.map((m: Menu) => m.id)
     // 过滤掉受保护的权限（确保前端不显示选中）
-    menuIds = menuIds.filter(id => !PROTECTED_MENU_IDS.includes(id))
+    const protectedIds = getProtectedMenuIds(menuTree.value)
+    menuIds = menuIds.filter(id => !protectedIds.includes(id))
   } catch (error: any) {
     // 角色没有权限时返回空数组，不报错
     menuIds = []
@@ -380,7 +389,8 @@ const handlePermissionSubmit = async () => {
     let menuIds = [...new Set([...checkedKeys, ...parentIds])]
 
     // 过滤掉受保护的菜单ID（防止前端绕过禁用）
-    menuIds = menuIds.filter(id => !PROTECTED_MENU_IDS.includes(id))
+    const protectedIds = getProtectedMenuIds(menuTree.value)
+    menuIds = menuIds.filter(id => !protectedIds.includes(id))
 
     await assignRoleMenus(currentRoleId.value, menuIds)
     ElMessage.success('权限分配成功')

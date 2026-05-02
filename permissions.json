@@ -1,0 +1,50 @@
+{
+  "groups": [
+    {
+      "name": "user",
+      "label": "用户管理",
+      "permission": [
+        {"key": "PermUserList", "value": "user:list", "comment": "用户列表"},
+        {"key": "PermUserCreate", "value": "user:create", "comment": "创建用户"},
+        {"key": "PermUserUpdate", "value": "user:update", "comment": "更新用户"},
+        {"key": "PermUserDelete", "value": "user:delete", "comment": "删除用户"}
+      ]
+    },
+    {
+      "name": "role",
+      "label": "角色管理",
+      "permission": [
+        {"key": "PermRoleList", "value": "role:list", "comment": "角色列表"},
+        {"key": "PermRoleCreate", "value": "role:create", "comment": "创建角色"},
+        {"key": "PermRoleUpdate", "value": "role:update", "comment": "更新角色"},
+        {"key": "PermRoleDelete", "value": "role:delete", "comment": "删除角色"},
+        {"key": "PermRoleAssignMenu", "value": "role:assign:menu", "comment": "分配角色菜单"},
+        {"key": "PermRoleAssignPerm", "value": "role:assign:permission", "comment": "分配角色权限"}
+      ]
+    },
+    {
+      "name": "menu",
+      "label": "菜单管理",
+      "permission": [
+        {"key": "PermMenuList", "value": "menu:list", "comment": "菜单列表"},
+        {"key": "PermMenuCreate", "value": "menu:create", "comment": "创建菜单"},
+        {"key": "PermMenuUpdate", "value": "menu:update", "comment": "更新菜单"},
+        {"key": "PermMenuDelete", "value": "menu:delete", "comment": "删除菜单"}
+      ]
+    },
+    {
+      "name": "log",
+      "label": "日志管理",
+      "permission": [
+        {"key": "PermLogList", "value": "log:list", "comment": "日志列表"},
+        {"key": "PermLogDelete", "value": "log:delete", "comment": "删除日志", "protected": true},
+        {"key": "PermLogClear", "value": "log:clear", "comment": "清空日志", "protected": true},
+        {"key": "PermLogExport", "value": "log:export", "comment": "导出日志"}
+      ]
+    }
+  ],
+  "special": [
+    {"key": "PermAdmin", "value": "admin", "comment": "超级管理员权限（拥有所有权限）", "protected": true},
+    {"key": "PermAll", "value": "*", "comment": "通配符权限", "protected": true}
+  ]
+}

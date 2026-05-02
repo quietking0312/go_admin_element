@@ -1,7 +1,10 @@
 package migrate
 
 import (
+	"admin_server/internal/db"
 	"fmt"
+	"github.com/jmoiron/sqlx"
+	"github.com/quietking0312/component/mtime"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -9,8 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"admin_server/internal/db"
 )
 
 const schemaMigrationsTable = `
@@ -50,14 +51,14 @@ func (m *Manager) Create(name string, ext string) error {
 		return fmt.Errorf("创建迁移目录失败: %w", err)
 	}
 
-	timestamp := time.Now().Format("20060102150405")
+	timestamp := mtime.NowStr(mtime.TimeLayoutCompactDateTime)
 	safeName := strings.ReplaceAll(name, " ", "_")
 
 	upFile := filepath.Join(m.migrationsDir, fmt.Sprintf("%s_%s.up.%s", timestamp, safeName, ext))
 	downFile := filepath.Join(m.migrationsDir, fmt.Sprintf("%s_%s.down.%s", timestamp, safeName, ext))
 
-	upTemplate := fmt.Sprintf("-- Migration: %s\n-- Created at: %s\n\n", name, time.Now().Format("2006-01-02 15:04:05"))
-	downTemplate := fmt.Sprintf("-- Rollback: %s\n-- Created at: %s\n\n", name, time.Now().Format("2006-01-02 15:04:05"))
+	upTemplate := fmt.Sprintf("-- Migration: %s\n-- Created at: %s\n\n", name, mtime.NowStr(mtime.TimeTemplate1))
+	downTemplate := fmt.Sprintf("-- Rollback: %s\n-- Created at: %s\n\n", name, mtime.NowStr(mtime.TimeTemplate1))
 
 	if err := os.WriteFile(upFile, []byte(upTemplate), 0644); err != nil {
 		return fmt.Errorf("创建 up 文件失败: %w", err)
@@ -147,23 +148,22 @@ func (m *Manager) Up(step int) error {
 	return nil
 }
 
-// Down 执行回滚迁移
-func (m *Manager) Down(step int) error {
+// PreviewDown 返回即将回滚的迁移列表（不执行）
+func (m *Manager) PreviewDown(step int) ([]Migration, error) {
 	if err := m.Init(); err != nil {
-		return err
+		return nil, err
 	}
 
 	migrations, err := m.loadMigrations()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	applied, err := m.getAppliedMigrations()
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	// 按版本降序找出已应用的迁移
 	var toRollback []Migration
 	for i := len(migrations) - 1; i >= 0; i-- {
 		if _, ok := applied[migrations[i].Version]; ok {
@@ -172,6 +172,16 @@ func (m *Manager) Down(step int) error {
 				break
 			}
 		}
+	}
+
+	return toRollback, nil
+}
+
+// Down 执行回滚迁移
+func (m *Manager) Down(step int) error {
+	toRollback, err := m.PreviewDown(step)
+	if err != nil {
+		return err
 	}
 
 	for _, mig := range toRollback {
@@ -274,7 +284,7 @@ type StatusResult struct {
 	AppliedAt map[string]time.Time
 }
 
-// runMigration 执行单个迁移（覆盖上面的错误实现）
+// runMigration 执行单个迁移（在事务中保证原子性）
 func (m *Manager) runMigration(mig Migration, direction string) error {
 	var filePath string
 	if direction == "up" {
@@ -293,20 +303,21 @@ func (m *Manager) runMigration(mig Migration, direction string) error {
 		return fmt.Errorf("迁移文件为空: %s", filePath)
 	}
 
-	// 执行 SQL
-	_, err = db.Exec(sql)
-	if err != nil {
-		return fmt.Errorf("执行 SQL 失败: %w", err)
-	}
+	return db.WithTransaction(func(tx *sqlx.Tx) error {
+		// 执行 SQL
+		if _, err := tx.Exec(sql); err != nil {
+			return fmt.Errorf("执行 SQL 失败: %w", err)
+		}
 
-	// 记录/删除迁移状态
-	if direction == "up" {
-		_, err = db.Exec(`INSERT INTO schema_migrations (version) VALUES (?)`, mig.Version)
-	} else {
-		_, err = db.Exec(`DELETE FROM schema_migrations WHERE version = ?`, mig.Version)
-	}
+		// 记录/删除迁移状态
+		if direction == "up" {
+			_, err = tx.Exec(`INSERT INTO schema_migrations (version) VALUES (?)`, mig.Version)
+		} else {
+			_, err = tx.Exec(`DELETE FROM schema_migrations WHERE version = ?`, mig.Version)
+		}
 
-	return err
+		return err
+	})
 }
 
 // LatestVersion 返回最后一个迁移版本号（用于初始化默认数据）

@@ -10,6 +10,7 @@ require (
 	github.com/quietking0312/component/mexcel v1.0.4
 	github.com/quietking0312/component/mlog v1.0.4
 	github.com/quietking0312/component/msql v1.0.4
+	github.com/quietking0312/component/mtime v1.0.4
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.11.1

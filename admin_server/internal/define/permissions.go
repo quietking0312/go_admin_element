@@ -3,6 +3,10 @@ package define
 // ==================== 权限标识常量 ====================
 // 权限格式: 模块:操作
 // 示例: user:list, user:create, role:delete
+//
+// ⚠️ 本文件由 generate_permissions.py 自动生成，请勿手动修改！
+//    如需修改权限定义，请编辑 permissions.json 后运行 `make permissions`
+// ============================================================
 
 // 用户管理权限
 const (
@@ -44,7 +48,7 @@ const (
 	PermMenuDelete = "menu:delete"
 )
 
-// 操作日志权限
+// 日志管理权限
 const (
 	// PermLogList 日志列表
 	PermLogList = "log:list"
@@ -123,9 +127,24 @@ var LogPermissions = []string{
 
 // AllPermissions 所有权限列表
 var AllPermissions = []string{
-	PermUserList, PermUserCreate, PermUserUpdate, PermUserDelete,
-	PermRoleList, PermRoleCreate, PermRoleUpdate, PermRoleDelete,
-	PermRoleAssignMenu, PermRoleAssignPerm,
-	PermMenuList, PermMenuCreate, PermMenuUpdate, PermMenuDelete,
-	PermLogList, PermLogDelete, PermLogClear, PermLogExport,
+	PermUserList,
+	PermUserCreate,
+	PermUserUpdate,
+	PermUserDelete,
+	PermRoleList,
+	PermRoleCreate,
+	PermRoleUpdate,
+	PermRoleDelete,
+	PermRoleAssignMenu,
+	PermRoleAssignPerm,
+	PermMenuList,
+	PermMenuCreate,
+	PermMenuUpdate,
+	PermMenuDelete,
+	PermLogList,
+	PermLogDelete,
+	PermLogClear,
+	PermLogExport,
+	PermAdmin,
+	PermAll,
 }

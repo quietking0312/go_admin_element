@@ -4,7 +4,7 @@
       <template #header>
         <div class="card-header">
           <span>操作日志</span>
-          <el-button v-permission="'log:delete'" type="danger" @click="handleClear" :loading="clearLoading">
+          <el-button v-permission="PermLogDelete" type="danger" @click="handleClear" :loading="clearLoading">
             清空日志
           </el-button>
         </div>
@@ -50,10 +50,10 @@
 
       <!-- 批量操作 -->
       <div class="batch-operation">
-        <el-button v-permission="'log:delete'" type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
+        <el-button v-permission="PermLogDelete" type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
           批量删除
         </el-button>
-        <span v-if="selectedIds.length > 0" v-permission="'log:delete'" class="selected-count">
+        <span v-if="selectedIds.length > 0" v-permission="PermLogDelete" class="selected-count">
           已选择 {{ selectedIds.length }} 条
         </span>
       </div>
@@ -117,7 +117,7 @@
         <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="handleView(row)">查看</el-button>
-            <el-button v-permission="'log:delete'" type="danger" link @click="handleDelete(row)">删除</el-button>
+            <el-button v-permission="PermLogDelete" type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -188,6 +188,7 @@ import {
   getOperationLogOptions,
 } from '@/api'
 import type { OperationLog, OperationLogQueryParams } from '@/api'
+import { PermLogDelete } from '@/constants/permissions'
 
 // 搜索表单
 const searchForm = reactive({

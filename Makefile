@@ -1,6 +1,6 @@
 # Makefile for Go Admin Element
 
-.PHONY: help proto proto-model proto-server proto-clean proto-verify deps build-server
+.PHONY: help proto proto-model proto-server proto-clean proto-verify deps build-server permissions
 
 # 默认目标
 help:
@@ -10,6 +10,7 @@ help:
 	@echo "  make proto-server  - 只生成 Server API 代码"
 	@echo "  make proto-clean   - 清理生成的代码"
 	@echo "  make proto-verify  - 验证生成的代码"
+	@echo "  make permissions   - 生成前后端权限常量代码"
 	@echo "  make build-server  - 编译后端（自动注入 git 版本信息）"
 	@echo "  make deps          - 安装依赖"
 
@@ -42,6 +43,11 @@ proto-verify:
 build-server:
 	@echo "[Build] 编译后端服务..."
 	python3 build_server.py
+
+# 生成前后端权限常量代码
+permissions:
+	@echo "[Permissions] 生成权限常量代码..."
+	python3 generate_permissions.py
 
 # 安装依赖
 deps:
