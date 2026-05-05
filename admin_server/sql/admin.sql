@@ -54,8 +54,7 @@ CREATE TABLE IF NOT EXISTS `user` (
     UNIQUE KEY `uk_email` (`email`),
     KEY `idx_role_id` (`role_id`),
     KEY `idx_status` (`status`),
-    KEY `idx_created_at` (`created_at`),
-    CONSTRAINT `fk_user_role` FOREIGN KEY (`role_id`) REFERENCES `role` (`id`) ON DELETE SET DEFAULT ON UPDATE CASCADE
+    KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 
 -- =====================================================
@@ -114,14 +113,14 @@ CREATE TABLE IF NOT EXISTS `operation_log` (
     `description` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '操作描述',
     `request_method` VARCHAR(10) NOT NULL DEFAULT '' COMMENT '请求方法(GET/POST/PUT/DELETE)',
     `request_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '请求URL',
-    `request_params` TEXT NOT NULL COMMENT '请求参数',
-    `response_data` TEXT NOT NULL COMMENT '响应数据',
+    `request_params` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '请求参数',
+    `response_data` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '响应数据',
     `ip` VARCHAR(50) NOT NULL DEFAULT '' COMMENT '操作IP',
     `ip_location` VARCHAR(100) NOT NULL DEFAULT '' COMMENT 'IP归属地',
     `user_agent` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '浏览器UA',
     `execute_time` INT NOT NULL DEFAULT 0 COMMENT '执行时长(ms)',
     `status` TINYINT NOT NULL DEFAULT 1 COMMENT '操作状态: 0-失败, 1-成功',
-    `error_msg` TEXT NOT NULL COMMENT '错误信息',
+    `error_msg` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '错误信息',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (`id`),
     KEY `idx_user_id` (`user_id`),
@@ -133,16 +132,6 @@ CREATE TABLE IF NOT EXISTS `operation_log` (
 
 -- 重新启用外键检查
 SET FOREIGN_KEY_CHECKS = 1;
-
--- 修复操作日志表字符集（如果已存在的表字符集不正确）
-ALTER TABLE IF EXISTS `operation_log` 
-    CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- 修复 TEXT 字段字符集（MariaDB/MySQL 某些版本需要单独设置）
-ALTER TABLE IF EXISTS `operation_log` 
-    MODIFY `request_params` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '请求参数',
-    MODIFY `response_data` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '响应数据',
-    MODIFY `error_msg` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '错误信息';
 
 -- =====================================================
 -- 初始化数据 (使用 INSERT IGNORE 避免重复插入报错)

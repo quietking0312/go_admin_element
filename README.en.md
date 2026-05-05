@@ -25,12 +25,11 @@
 
 ## 📸 Preview
 
-> Place screenshots here to showcase the project:
-> - Login page
-> - Dashboard home
-> - User management list
-> - Role & permission config
-> - Menu management tree
+> - ![登录页](./img/img0.png)
+> - ![Demo](./img/img.png)
+> - ![Demo图](./img/img4.png)
+> - ![角色权限配置页](./img/img2.png)
+> - ![菜单管理树形页](./img/img3.png)
 
 ## ✨ Features
 
