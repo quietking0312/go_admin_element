@@ -1,422 +1,398 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"reflect"
 	"strconv"
 	"strings"
-
-	"admin_server/internal/define"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	ginbinding "github.com/gin-gonic/gin/binding"
+	"github.com/go-playground/validator/v10"
 )
 
-// BindRequest 统一请求参数绑定函数
-// 支持从 JSON、Form、URI、Query 获取参数，以及文件上传
-// 优先级: URI > Query > JSON/Form/FormData
-//
-// 使用示例:
-//
-//	type CreateUserRequest struct {
-// 	    Name   string                `json:"name" form:"name" binding:"required"`
-// 	    Avatar *multipart.FileHeader `form:"avatar"`  // 文件上传
-// 	}
-//
-// 	type UpdateUserRequest struct {
-// 	    ID     uint64 `uri:"id" binding:"required"`      // 从 URI 获取
-// 	    Name   string `json:"name" binding:"required"`  // 从 JSON 获取
-// 	    Status int    `query:"status"`                    // 从 Query 获取
-// 	}
+var validate = validator.New()
+
+// BindRequest 统一请求参数绑定。
+// 绑定顺序：URI → Query → Body（按 Content-Type 选一种）。
+// 额外支持：default tag、ids[]=1&ids[]=2 多值数组、time.Time 字符串解析、文件上传（需用 BindRequestWithFile）。
 func BindRequest(c *gin.Context, obj interface{}) error {
 	return bindRequest(c, obj, false)
 }
 
-// MustBindRequest 绑定请求参数，失败时自动返回错误响应
+// MustBindRequest 绑定失败时自动写 400 响应并返回 false。
 func MustBindRequest(c *gin.Context, obj interface{}) bool {
 	if err := bindRequest(c, obj, false); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "请求参数错误: " + err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "请求参数错误: " + err.Error()})
 		return false
 	}
-	// 将参数存入 Session，供后续日志使用
-	s := define.MustSessionFromGin(c)
-	s.Params = obj
-	SetSession(c, s)
 	return true
 }
 
-// BindRequestWithFile 绑定请求参数（包含文件上传）
+// BindRequestWithFile 同 BindRequest，额外支持 *multipart.FileHeader 字段。
 func BindRequestWithFile(c *gin.Context, obj interface{}) error {
 	return bindRequest(c, obj, true)
 }
 
-// MustBindRequestWithFile 绑定请求参数（包含文件上传），失败时自动返回错误响应
+// MustBindRequestWithFile 绑定失败时自动写 400 响应并返回 false。
 func MustBindRequestWithFile(c *gin.Context, obj interface{}) bool {
 	if err := bindRequest(c, obj, true); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "请求参数错误: " + err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "请求参数错误: " + err.Error()})
 		return false
 	}
-	// 将参数存入 Session，供后续日志使用
-	s := define.MustSessionFromGin(c)
-	s.Params = obj
-	SetSession(c, s)
 	return true
 }
 
-// bindRequest 内部实现
 func bindRequest(c *gin.Context, obj interface{}, allowFile bool) error {
 	if obj == nil {
 		return fmt.Errorf("绑定对象不能为 nil")
 	}
-
-	// 使用反射获取结构体信息
-	v := reflect.ValueOf(obj)
-	if v.Kind() != reflect.Ptr || v.Elem().Kind() != reflect.Struct {
+	rv := reflect.ValueOf(obj)
+	if rv.Kind() != reflect.Ptr || rv.Elem().Kind() != reflect.Struct {
 		return fmt.Errorf("绑定对象必须是指向结构体的指针")
 	}
 
-	v = v.Elem()
-	t := v.Type()
-
-	// 第一步：绑定 URI 参数（优先级最高）
-	if err := bindUriParams(c, v, t); err != nil {
-		return err
+	// 1. gin 原生 URI 绑定（读路由参数，不消费 body）
+	if err := c.ShouldBindUri(obj); err != nil {
+		return fmt.Errorf("URI 参数错误: %w", err)
 	}
 
-	// 第二步：绑定 Query 参数
-	if err := bindQueryParams(c, v, t); err != nil {
-		return err
+	// 2. gin 原生 Query 绑定（读 URL query string，不消费 body）
+	//    gin 用 form tag 匹配 query，同时支持 ids=1&ids=2 多值
+	if err := c.ShouldBindWith(obj, ginbinding.Form); err != nil {
+		return fmt.Errorf("Query 参数错误: %w", err)
 	}
 
-	// 第三步：绑定 Body 参数（JSON/Form/文件）
-	// 如果请求没有 body，跳过 body 绑定
-	if c.Request != nil && c.Request.Body != nil && c.Request.ContentLength != 0 {
+	// 3. 补充：ids[]=1&ids[]=2 多值写法（gin 不支持 [] 后缀，手动处理）
+	applyBracketArrayQuery(c, rv.Elem(), rv.Elem().Type())
+
+	// 4. Body 绑定（按 Content-Type 选一种，不与上面冲突）
+	if hasBody(c) {
 		contentType := c.ContentType()
 		switch {
 		case strings.Contains(contentType, "multipart/form-data"):
-			if err := bindMultipartForm(c, v, t, allowFile); err != nil {
-				return err
+			// gin 原生 multipart 绑定（form tag）
+			if err := c.ShouldBindWith(obj, ginbinding.FormMultipart); err != nil {
+				return fmt.Errorf("Form 参数错误: %w", err)
+			}
+			if allowFile {
+				if err := bindFileFields(c, rv.Elem(), rv.Elem().Type()); err != nil {
+					return err
+				}
 			}
 		case strings.Contains(contentType, "application/x-www-form-urlencoded"):
-			if err := bindFormData(c, v, t); err != nil {
-				return err
+			// ShouldBindWith(Form) 已经在步骤 2 绑定了 query，
+			// 对 urlencoded body 再绑一次即可（gin 内部合并 PostForm + Query）
+			if err := c.ShouldBindWith(obj, ginbinding.Form); err != nil {
+				return fmt.Errorf("Form 参数错误: %w", err)
 			}
 		default:
-			// 默认尝试 JSON 绑定
-			if err := bindJSON(c, v, t); err != nil {
-				return err
+			// JSON / XML / 其他，交给 gin 按 Content-Type 自动选
+			if err := c.ShouldBindWith(obj, ginbinding.JSON); err != nil && !isEOF(err) {
+				return fmt.Errorf("Body 参数错误: %w", err)
 			}
 		}
 	}
 
-	// 第四步：执行验证
-	if err := validateStruct(v, t); err != nil {
+	// 5. 补充：default tag（gin 不支持，手动填充未赋值字段）
+	applyDefaults(rv.Elem(), rv.Elem().Type())
+
+	// 6. 补充：time.Time 的字符串解析（gin form binding 对 time.Time 支持有限）
+	if err := applyTimeFields(c, rv.Elem(), rv.Elem().Type()); err != nil {
 		return err
 	}
 
-	return nil
+	// 7. go-playground/validator 完整校验（binding tag：required/min/max/email/oneof 等）
+	return validateObj(obj)
 }
 
-// bindUriParams 绑定 URI 参数
-func bindUriParams(c *gin.Context, v reflect.Value, t reflect.Type) error {
+// applyBracketArrayQuery 处理 ids[]=1&ids[]=2 风格的多值 Query 参数。
+// gin 原生只支持 ids=1&ids=2（form tag），不识别 [] 后缀，这里补上。
+func applyBracketArrayQuery(c *gin.Context, v reflect.Value, t reflect.Type) {
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
-		fieldValue := v.Field(i)
+		fv := v.Field(i)
 
-		// 检查是否有 uri 标签
-		tag := field.Tag.Get("uri")
+		if field.Anonymous && fv.Kind() == reflect.Struct {
+			applyBracketArrayQuery(c, fv, field.Type)
+			continue
+		}
+		if fv.Kind() == reflect.Struct && !isSpecialType(fv) {
+			applyBracketArrayQuery(c, fv, field.Type)
+			continue
+		}
+
+		if fv.Kind() != reflect.Slice || !fv.CanSet() {
+			continue
+		}
+
+		tag := field.Tag.Get("form")
+		if tag == "" || tag == "-" {
+			tag = field.Tag.Get("query")
+		}
 		if tag == "" || tag == "-" {
 			continue
 		}
 
-		// 获取 URI 参数值
-		paramValue := c.Param(tag)
-		if paramValue == "" {
-			// 检查是否有默认值
-			if defaultVal := field.Tag.Get("default"); defaultVal != "" {
-				paramValue = defaultVal
-			} else if isRequired(field) {
-				return fmt.Errorf("URI 参数 %s 不能为空", tag)
-			} else {
-				continue
-			}
+		// 只在 ids[]=... 有值且字段当前为空时填充，避免覆盖 gin 已绑定的 ids=... 值
+		if fv.Len() > 0 {
+			continue
 		}
-
-		// 设置字段值
-		if err := setFieldValue(fieldValue, paramValue); err != nil {
-			return fmt.Errorf("URI 参数 %s 格式错误: %w", tag, err)
+		values := c.QueryArray(tag + "[]")
+		if len(values) == 0 {
+			continue
 		}
+		_ = setSliceValue(fv, values)
 	}
-
-	return nil
 }
 
-// bindQueryParams 绑定 Query 参数
-func bindQueryParams(c *gin.Context, v reflect.Value, t reflect.Type) error {
+// applyDefaults 为零值字段填充 default tag 的值。
+func applyDefaults(v reflect.Value, t reflect.Type) {
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
-		fieldValue := v.Field(i)
+		fv := v.Field(i)
 
-		// 检查是否有 query 标签
-		tag := field.Tag.Get("query")
-		if tag == "" || tag == "-" {
+		if field.Anonymous && fv.Kind() == reflect.Struct {
+			applyDefaults(fv, field.Type)
+			continue
+		}
+		if fv.Kind() == reflect.Struct && !isSpecialType(fv) {
+			applyDefaults(fv, field.Type)
 			continue
 		}
 
-		// 获取 Query 参数值
-		queryValue := c.Query(tag)
-		if queryValue == "" {
-			// 检查是否有默认值
-			if defaultVal := field.Tag.Get("default"); defaultVal != "" {
-				queryValue = defaultVal
-			} else {
-				continue
-			}
+		defaultVal := field.Tag.Get("default")
+		if defaultVal == "" || !fv.CanSet() {
+			continue
 		}
 
-		// 处理数组类型（逗号分隔）
-		if fieldValue.Kind() == reflect.Slice {
-			values := strings.Split(queryValue, ",")
-			if err := setSliceValue(fieldValue, values); err != nil {
-				return fmt.Errorf("Query 参数 %s 格式错误: %w", tag, err)
-			}
+		if !isZeroValue(fv) {
+			continue
+		}
+
+		if fv.Kind() == reflect.Slice {
+			_ = setSliceValue(fv, strings.Split(defaultVal, ","))
 		} else {
-			if err := setFieldValue(fieldValue, queryValue); err != nil {
-				return fmt.Errorf("Query 参数 %s 格式错误: %w", tag, err)
-			}
+			_ = setFieldValue(fv, defaultVal)
 		}
 	}
-
-	return nil
 }
 
-// bindJSON 绑定 JSON 参数
-func bindJSON(c *gin.Context, v reflect.Value, t reflect.Type) error {
-	if c.Request == nil || c.Request.Body == nil {
-		return nil
-	}
-
-	// 检查 Content-Type 是否为 JSON
-	contentType := c.ContentType()
-	if contentType != "" && !strings.Contains(contentType, "application/json") {
-		return nil
-	}
-
-	// 检查是否有 json 标签的字段
-	hasJSONField := false
-	for i := 0; i < t.NumField(); i++ {
-		if tag := t.Field(i).Tag.Get("json"); tag != "" && tag != "-" {
-			hasJSONField = true
-			break
-		}
-	}
-
-	if !hasJSONField {
-		return nil
-	}
-
-	// 使用 gin 的 ShouldBindJSON
-	ptr := v.Addr().Interface()
-	if err := c.ShouldBindJSON(ptr); err != nil {
-		return fmt.Errorf("JSON 参数绑定失败: %w", err)
-	}
-
-	return nil
-}
-
-// bindFormData 绑定 Form 参数（不含文件）
-func bindFormData(c *gin.Context, v reflect.Value, t reflect.Type) error {
+// applyTimeFields 对带有 time_format tag 或未被 gin 正确解析的 time.Time 字段做补充解析。
+// gin 的 form binding 只支持 unix 时间戳和固定格式，这里统一用多格式尝试。
+func applyTimeFields(c *gin.Context, v reflect.Value, t reflect.Type) error {
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
-		fieldValue := v.Field(i)
+		fv := v.Field(i)
 
-		// 跳过文件类型
-		if field.Type == reflect.TypeOf((*multipart.FileHeader)(nil)) {
+		if field.Anonymous && fv.Kind() == reflect.Struct && !isSpecialType(fv) {
+			if err := applyTimeFields(c, fv, field.Type); err != nil {
+				return err
+			}
+			continue
+		}
+		if fv.Kind() == reflect.Struct && !isSpecialType(fv) {
+			if err := applyTimeFields(c, fv, field.Type); err != nil {
+				return err
+			}
 			continue
 		}
 
-		// 检查是否有 form 标签
+		if !isSpecialType(fv) || !fv.CanSet() {
+			continue
+		}
+
+		// 字段已被 gin 赋值（非零值）则跳过
+		if !fv.Interface().(time.Time).IsZero() {
+			continue
+		}
+
+		// 从 form / query / json tag 取参数名
+		paramName := field.Tag.Get("form")
+		if paramName == "" {
+			paramName = field.Tag.Get("query")
+		}
+		if paramName == "" {
+			paramName = field.Tag.Get("json")
+		}
+		if paramName == "" || paramName == "-" {
+			continue
+		}
+
+		raw := c.Query(paramName)
+		if raw == "" {
+			raw = c.PostForm(paramName)
+		}
+		if raw == "" {
+			continue
+		}
+
+		t, err := parseTime(raw)
+		if err != nil {
+			return fmt.Errorf("参数 %s 时间格式错误: %w", paramName, err)
+		}
+		fv.Set(reflect.ValueOf(t))
+	}
+	return nil
+}
+
+func parseTime(s string) (time.Time, error) {
+	layouts := []string{
+		time.RFC3339,
+		"2006-01-02 15:04:05",
+		"2006-01-02",
+	}
+	for _, layout := range layouts {
+		if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("不支持的格式，请使用 RFC3339 或 2006-01-02 15:04:05")
+}
+
+// bindFileFields 处理 *multipart.FileHeader 字段（递归支持嵌入 struct）。
+func bindFileFields(c *gin.Context, v reflect.Value, t reflect.Type) error {
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		fv := v.Field(i)
+
+		if field.Anonymous && fv.Kind() == reflect.Struct {
+			if err := bindFileFields(c, fv, field.Type); err != nil {
+				return err
+			}
+			continue
+		}
+
+		if field.Type != reflect.TypeOf((*multipart.FileHeader)(nil)) {
+			continue
+		}
 		tag := field.Tag.Get("form")
 		if tag == "" || tag == "-" {
 			continue
 		}
-
-		// 获取 Form 参数值
-		formValue := c.PostForm(tag)
-		if formValue == "" {
-			// 检查是否有默认值
-			if defaultVal := field.Tag.Get("default"); defaultVal != "" {
-				formValue = defaultVal
-			} else if isRequired(field) {
-				return fmt.Errorf("Form 参数 %s 不能为空", tag)
-			} else {
-				continue
+		fileHeader, err := c.FormFile(tag)
+		if err != nil {
+			if !errors.Is(err, http.ErrMissingFile) && isRequired(field) {
+				return fmt.Errorf("文件 %s 不能为空", tag)
 			}
+			continue
 		}
-
-		// 设置字段值
-		if err := setFieldValue(fieldValue, formValue); err != nil {
-			return fmt.Errorf("Form 参数 %s 格式错误: %w", tag, err)
-		}
+		fv.Set(reflect.ValueOf(fileHeader))
 	}
-
 	return nil
 }
 
-// bindMultipartForm 绑定 multipart/form-data（包含文件）
-func bindMultipartForm(c *gin.Context, v reflect.Value, t reflect.Type, allowFile bool) error {
-	// 首先绑定普通的 form 字段
-	if err := bindFormData(c, v, t); err != nil {
+// validateObj 用 go-playground/validator 执行完整校验。
+func validateObj(obj interface{}) error {
+	if err := validate.Struct(obj); err != nil {
+		var errs validator.ValidationErrors
+		if errors.As(err, &errs) {
+			msgs := make([]string, 0, len(errs))
+			for _, e := range errs {
+				msgs = append(msgs, fmt.Sprintf("参数 %s 校验失败 (%s)", e.Field(), e.Tag()))
+			}
+			return fmt.Errorf("%s", strings.Join(msgs, "; "))
+		}
 		return err
 	}
-
-	// 然后处理文件上传
-	if allowFile {
-		for i := 0; i < t.NumField(); i++ {
-			field := t.Field(i)
-			fieldValue := v.Field(i)
-
-			// 检查是否是文件类型
-			if field.Type != reflect.TypeOf((*multipart.FileHeader)(nil)) {
-				continue
-			}
-
-			// 获取 form 标签
-			tag := field.Tag.Get("form")
-			if tag == "" || tag == "-" {
-				continue
-			}
-
-			// 获取文件
-			fileHeader, err := c.FormFile(tag)
-			if err != nil {
-				if err != http.ErrMissingFile && isRequired(field) {
-					return fmt.Errorf("文件 %s 上传失败: %w", tag, err)
-				}
-				continue
-			}
-
-			// 设置文件值
-			fieldValue.Set(reflect.ValueOf(fileHeader))
-		}
-	}
-
 	return nil
 }
 
-// setFieldValue 设置字段值
+func hasBody(c *gin.Context) bool {
+	return c.Request != nil && c.Request.Body != nil && c.Request.ContentLength != 0
+}
+
+func isEOF(err error) bool {
+	return errors.Is(err, io.EOF) || (err != nil && err.Error() == "EOF")
+}
+
+// setFieldValue 将字符串赋值给任意基础类型字段（含 time.Time、指针）。
 func setFieldValue(field reflect.Value, value string) error {
 	if !field.CanSet() {
 		return fmt.Errorf("字段不可设置")
 	}
-
-	switch field.Kind() {
-	case reflect.String:
-		field.SetString(value)
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		intVal, err := strconv.ParseInt(value, 10, 64)
-		if err != nil {
-			return err
-		}
-		field.SetInt(intVal)
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		uintVal, err := strconv.ParseUint(value, 10, 64)
-		if err != nil {
-			return err
-		}
-		field.SetUint(uintVal)
-	case reflect.Float32, reflect.Float64:
-		floatVal, err := strconv.ParseFloat(value, 64)
-		if err != nil {
-			return err
-		}
-		field.SetFloat(floatVal)
-	case reflect.Bool:
-		boolVal, err := strconv.ParseBool(value)
-		if err != nil {
-			return err
-		}
-		field.SetBool(boolVal)
-	case reflect.Ptr:
+	if field.Kind() == reflect.Ptr {
 		if field.IsNil() {
 			field.Set(reflect.New(field.Type().Elem()))
 		}
 		return setFieldValue(field.Elem(), value)
+	}
+	if field.Type() == reflect.TypeOf(time.Time{}) {
+		t, err := parseTime(value)
+		if err != nil {
+			return err
+		}
+		field.Set(reflect.ValueOf(t))
+		return nil
+	}
+	switch field.Kind() {
+	case reflect.String:
+		field.SetString(value)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		v, err := strconv.ParseInt(value, 10, 64)
+		if err != nil {
+			return err
+		}
+		field.SetInt(v)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		v, err := strconv.ParseUint(value, 10, 64)
+		if err != nil {
+			return err
+		}
+		field.SetUint(v)
+	case reflect.Float32, reflect.Float64:
+		v, err := strconv.ParseFloat(value, 64)
+		if err != nil {
+			return err
+		}
+		field.SetFloat(v)
+	case reflect.Bool:
+		v, err := strconv.ParseBool(value)
+		if err != nil {
+			return err
+		}
+		field.SetBool(v)
 	default:
 		return fmt.Errorf("不支持的字段类型: %s", field.Kind())
 	}
-
 	return nil
 }
 
-// setSliceValue 设置切片值
+// setSliceValue 将字符串列表赋值给 slice 字段。
 func setSliceValue(field reflect.Value, values []string) error {
 	if !field.CanSet() {
 		return fmt.Errorf("字段不可设置")
 	}
-
 	elemType := field.Type().Elem()
 	slice := reflect.MakeSlice(field.Type(), 0, len(values))
-
 	for _, value := range values {
 		value = strings.TrimSpace(value)
 		if value == "" {
 			continue
 		}
-
 		elem := reflect.New(elemType).Elem()
 		if err := setFieldValue(elem, value); err != nil {
 			return err
 		}
 		slice = reflect.Append(slice, elem)
 	}
-
 	field.Set(slice)
 	return nil
 }
 
-// isRequired 检查字段是否是必填的
 func isRequired(field reflect.StructField) bool {
-	binding := field.Tag.Get("binding")
-	return strings.Contains(binding, "required")
+	return strings.Contains(field.Tag.Get("binding"), "required")
 }
 
-// validateStruct 验证结构体
-func validateStruct(v reflect.Value, t reflect.Type) error {
-	// 这里可以集成更复杂的验证逻辑
-	// 目前只做简单的必填检查
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
-		fieldValue := v.Field(i)
-
-		if isRequired(field) {
-			if isZeroValue(fieldValue) {
-				name := field.Name
-				if jsonTag := field.Tag.Get("json"); jsonTag != "" {
-					name = strings.Split(jsonTag, ",")[0]
-				} else if formTag := field.Tag.Get("form"); formTag != "" {
-					name = formTag
-				} else if queryTag := field.Tag.Get("query"); queryTag != "" {
-					name = queryTag
-				} else if uriTag := field.Tag.Get("uri"); uriTag != "" {
-					name = uriTag
-				}
-				return fmt.Errorf("参数 %s 不能为空", name)
-			}
-		}
-	}
-
-	return nil
+func isSpecialType(v reflect.Value) bool {
+	return v.Type() == reflect.TypeOf(time.Time{})
 }
 
-// isZeroValue 检查是否为零值
 func isZeroValue(v reflect.Value) bool {
 	switch v.Kind() {
 	case reflect.String:
@@ -433,6 +409,11 @@ func isZeroValue(v reflect.Value) bool {
 		return v.IsNil()
 	case reflect.Slice:
 		return v.Len() == 0
+	case reflect.Struct:
+		if v.Type() == reflect.TypeOf(time.Time{}) {
+			return v.Interface().(time.Time).IsZero()
+		}
+		return false
 	default:
 		return false
 	}
@@ -440,114 +421,74 @@ func isZeroValue(v reflect.Value) bool {
 
 // ==================== 便捷函数 ====================
 
-// BindJSON 仅绑定 JSON 参数（兼容旧版本）
-func BindJSON(c *gin.Context, obj interface{}) error {
-	return c.ShouldBindJSON(obj)
-}
+func BindJSON(c *gin.Context, obj interface{}) error { return c.ShouldBindJSON(obj) }
 
-// MustBindJSON 绑定 JSON 参数，失败时自动返回错误响应（兼容旧版本）
 func MustBindJSON(c *gin.Context, obj interface{}) bool {
 	if err := c.ShouldBindJSON(obj); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "请求参数错误: " + err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": "请求参数错误: " + err.Error()})
 		return false
 	}
 	return true
 }
 
-// Param 获取 URI 参数（兼容旧版本）
-func Param(c *gin.Context, key string) string {
-	return c.Param(key)
-}
+func Param(c *gin.Context, key string) string { return c.Param(key) }
 
-// ParamUint64 获取 URI 参数并转换为 uint64（兼容旧版本）
 func ParamUint64(c *gin.Context, key string) (uint64, error) {
-	value := c.Param(key)
-	id, err := strconv.ParseUint(value, 10, 64)
+	v, err := strconv.ParseUint(c.Param(key), 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("参数 %s 格式错误", key)
 	}
-	return id, nil
+	return v, nil
 }
 
-// MustParamUint64 获取 URI 参数并转换为 uint64，失败时自动返回错误响应（兼容旧版本）
 func MustParamUint64(c *gin.Context, key string) (uint64, bool) {
 	id, err := ParamUint64(c, key)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": err.Error(),
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"code": 400, "message": err.Error()})
 		return 0, false
 	}
 	return id, true
 }
 
-// Query 获取 Query 参数（兼容旧版本）
-func Query(c *gin.Context, key string) string {
-	return c.Query(key)
-}
-
-// DefaultQuery 获取 Query 参数，如果不存在则返回默认值（兼容旧版本）
-func DefaultQuery(c *gin.Context, key string, defaultValue string) string {
+func Query(c *gin.Context, key string) string { return c.Query(key) }
+func DefaultQuery(c *gin.Context, key, defaultValue string) string {
 	return c.DefaultQuery(key, defaultValue)
 }
 
-// QueryInt 获取 Query 参数并转换为 int，如果不存在则返回默认值（兼容旧版本）
 func QueryInt(c *gin.Context, key string, defaultValue int) int {
-	value := c.Query(key)
-	if value == "" {
-		return defaultValue
-	}
-	result, err := strconv.Atoi(value)
+	v, err := strconv.Atoi(c.Query(key))
 	if err != nil {
 		return defaultValue
 	}
-	return result
+	return v
 }
 
-// QueryUint64 获取 Query 参数并转换为 uint64，如果不存在则返回默认值（兼容旧版本）
 func QueryUint64(c *gin.Context, key string, defaultValue uint64) uint64 {
-	value := c.Query(key)
-	if value == "" {
-		return defaultValue
-	}
-	result, err := strconv.ParseUint(value, 10, 64)
+	v, err := strconv.ParseUint(c.Query(key), 10, 64)
 	if err != nil {
 		return defaultValue
 	}
-	return result
+	return v
 }
 
-// QueryBool 获取 Query 参数并转换为 bool，如果不存在则返回默认值（兼容旧版本）
 func QueryBool(c *gin.Context, key string, defaultValue bool) bool {
-	value := c.Query(key)
-	if value == "" {
-		return defaultValue
-	}
-	result, err := strconv.ParseBool(value)
+	v, err := strconv.ParseBool(c.Query(key))
 	if err != nil {
 		return defaultValue
 	}
-	return result
+	return v
 }
 
-// QueryArray 获取 Query 参数数组（逗号分隔）（兼容旧版本）
 func QueryArray(c *gin.Context, key string) []string {
-	value := c.Query(key)
-	if value == "" {
-		return []string{}
+	if v := c.Query(key); v != "" {
+		return strings.Split(v, ",")
 	}
-	return strings.Split(value, ",")
+	return []string{}
 }
 
-// QueryIntArray 获取 Query 参数数组并转换为 int 切片（兼容旧版本）
 func QueryIntArray(c *gin.Context, key string) []int {
-	values := QueryArray(c, key)
-	result := make([]int, 0, len(values))
-	for _, v := range values {
+	result := make([]int, 0)
+	for _, v := range QueryArray(c, key) {
 		if i, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
 			result = append(result, i)
 		}
@@ -555,7 +496,4 @@ func QueryIntArray(c *gin.Context, key string) []int {
 	return result
 }
 
-// GetClientIP 获取客户端 IP（兼容旧版本）
-func GetClientIP(c *gin.Context) string {
-	return c.ClientIP()
-}
+func GetClientIP(c *gin.Context) string { return c.ClientIP() }
