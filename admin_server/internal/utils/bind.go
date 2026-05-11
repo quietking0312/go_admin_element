@@ -57,14 +57,21 @@ func bindRequest(c *gin.Context, obj interface{}, allowFile bool) error {
 		return fmt.Errorf("绑定对象必须是指向结构体的指针")
 	}
 
-	// 1. gin 原生 URI 绑定（读路由参数，不消费 body）
-	if err := c.ShouldBindUri(obj); err != nil {
-		return fmt.Errorf("URI 参数错误: %w", err)
+	// 1. gin 原生 URI 绑定（读路由参数，不消费 body）。
+	// 只在结构体确实声明了 uri tag 时才调用，且只有类型转换失败才报错。
+	// required 校验留给最后的 validateObj 统一处理，避免因 URI 参数不存在而提前中断。
+	if hasUriTag(rv.Elem().Type()) {
+		if err := c.ShouldBindUri(obj); err != nil && !isValidationError(err) {
+			return fmt.Errorf("URI 参数错误: %w", err)
+		}
 	}
 
-	// 2. gin 原生 Query 绑定（读 URL query string，不消费 body）
-	//    gin 用 form tag 匹配 query，同时支持 ids=1&ids=2 多值
-	if err := c.ShouldBindWith(obj, ginbinding.Form); err != nil {
+	// 2. gin 原生 Query 绑定（只读 URL query string，不消费 body）。
+	// 使用 ginbinding.Query 而非 ginbinding.Form：
+	//   Form  = req.Form  = query + POST body 合并，有 body 时会干扰 step 4
+	//   Query = req.URL.Query() = 纯 query string，与 body 互不影响
+	// required 等校验错误忽略，交由最后的 validateObj 统一处理。
+	if err := c.ShouldBindWith(obj, ginbinding.Query); err != nil && !isValidationError(err) {
 		return fmt.Errorf("Query 参数错误: %w", err)
 	}
 
@@ -86,9 +93,8 @@ func bindRequest(c *gin.Context, obj interface{}, allowFile bool) error {
 				}
 			}
 		case strings.Contains(contentType, "application/x-www-form-urlencoded"):
-			// ShouldBindWith(Form) 已经在步骤 2 绑定了 query，
-			// 对 urlencoded body 再绑一次即可（gin 内部合并 PostForm + Query）
-			if err := c.ShouldBindWith(obj, ginbinding.Form); err != nil {
+			// FormPost 只读 POST body，query 已由 step 2 读完，互不干扰
+			if err := c.ShouldBindWith(obj, ginbinding.FormPost); err != nil && !isValidationError(err) {
 				return fmt.Errorf("Form 参数错误: %w", err)
 			}
 		default:
@@ -311,6 +317,29 @@ func isEOF(err error) bool {
 	return errors.Is(err, io.EOF) || (err != nil && err.Error() == "EOF")
 }
 
+// hasUriTag 递归检查结构体是否有任何字段声明了 uri tag。
+func hasUriTag(t reflect.Type) bool {
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if f.Tag.Get("uri") != "" {
+			return true
+		}
+		if f.Anonymous && f.Type.Kind() == reflect.Struct {
+			if hasUriTag(f.Type) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// isValidationError 判断 err 是否是 go-playground/validator 的校验错误（如 required 缺失）。
+// URI binding 的 required 校验错误应当被忽略，交由最终的 validateObj 统一报告。
+func isValidationError(err error) bool {
+	var ve validator.ValidationErrors
+	return errors.As(err, &ve)
+}
+
 // setFieldValue 将字符串赋值给任意基础类型字段（含 time.Time、指针）。
 func setFieldValue(field reflect.Value, value string) error {
 	if !field.CanSet() {
@@ -495,5 +524,3 @@ func QueryIntArray(c *gin.Context, key string) []int {
 	}
 	return result
 }
-
-func GetClientIP(c *gin.Context) string { return c.ClientIP() }
