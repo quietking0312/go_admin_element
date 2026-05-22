@@ -1,0 +1,39 @@
+# Docker 环境配置
+
+[server]
+host = "0.0.0.0"
+port = 8088
+mode = "release"
+read_timeout = 60
+write_timeout = 60
+idle_timeout = 120
+max_header_bytes = 1
+
+[database]
+driver = "mysql"
+host = "mysql"
+port = 3306
+database = "admin"
+username = "root"
+password = "123456"
+charset = "utf8mb4"
+max_open_conns = 100
+max_idle_conns = 10
+conn_max_lifetime = 3600
+conn_max_idle_time = 300
+
+[log]
+level = "info"
+format = "json"
+output = "./logs/app.log"
+console = true
+max_size = 100
+max_backups = 10
+max_age = 30
+compress = true
+
+[jwt]
+secret = "your-secret-key-change-in-production"
+expire = 86400
+issuer = "admin-server"
+subject = "admin-auth"

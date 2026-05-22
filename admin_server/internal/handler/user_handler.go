@@ -137,7 +137,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	ip := utils.GetClientIP(c)
+	ip := c.ClientIP()
 	resp, err := h.service.Login(c.Request.Context(), &req, ip)
 	if err != nil {
 		// 登录失败返回 200，但业务码不为 0
