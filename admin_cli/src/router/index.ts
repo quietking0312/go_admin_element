@@ -13,11 +13,12 @@ export const constantRoutes: RouteRecordRaw[] = [
   },
   // 仪表盘
   {
-    path: "/dashboard",
+    path: "/",
     component: Layout,
+    redirect: '/dashboard',
     children:[
       {
-        path: '',
+        path: 'dashboard',
         name: "Dashboard",
         component: () => import("@/views/dashboard/index.vue"),
         meta: { title: "仪表盘", icon: 'HomeFilled'}

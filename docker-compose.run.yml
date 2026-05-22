@@ -21,7 +21,7 @@ services:
     entrypoint: ["./admin-server", "server"]
     volumes:
       - ./admin_server/admin-server:/app/admin-server             # 编译好的后端二进制
-      - ./docker/server.toml:/app/server.toml                     # 后端配置
+      - ./admin_server/server.toml:/app/server.toml                     # 后端配置
       - backend_logs:/app/logs
     ports:
       - "8088:8088"

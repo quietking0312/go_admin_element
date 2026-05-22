@@ -1,3 +1,5 @@
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- =====================================================
 -- Admin 管理系统数据库脚本 (幂等版本)
 -- 数据库: admin
